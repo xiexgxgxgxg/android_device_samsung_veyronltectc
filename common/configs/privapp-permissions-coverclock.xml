@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Privileged permissions for the folder-lid clock (org.lineageos.coverclock). -->
+<permissions>
+    <privapp-permissions package="org.lineageos.coverclock">
+        <permission name="android.permission.DEVICE_POWER" />
+        <permission name="android.permission.START_ACTIVITIES_FROM_BACKGROUND" />
+        <permission name="android.permission.WRITE_SECURE_SETTINGS" />
+    </privapp-permissions>
+</permissions>

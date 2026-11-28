@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: Apache-2.0
+android_app {
+    name: "CoverClock",
+    srcs: ["src/**/*.java"],
+    manifest: "AndroidManifest.xml",
+    resource_dirs: ["res"],
+    asset_dirs: ["assets"],
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+    optimize: {
+        enabled: false,
+    },
+    dex_preopt: {
+        enabled: false,
+    },
+}

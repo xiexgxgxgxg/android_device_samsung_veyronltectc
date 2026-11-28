@@ -743,7 +743,11 @@
     <!-- Indicate whether closing the lid causes the device to go to sleep and opening
          it causes the device to wake up.
          The default is false. -->
-    <bool name="config_lidControlsSleep">true</bool>
+    <bool name="config_lidControlsSleep">false</bool>
+
+    <!-- The cover clock locks the device when the lid is closed instead of
+         blanking it immediately; see org.lineageos.coverclock. -->
+    <bool name="config_lidControlsScreenLock">true</bool>
 
     <!-- The device supports freeform window management. Windows have title bars and can be moved
          and resized. If you set this to true, you also need to add

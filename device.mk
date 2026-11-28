@@ -41,6 +41,13 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.telephony.ims.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.ims.xml
 
 
+# Cover clock shown on the outer panel when the folder lid is closed
+PRODUCT_PACKAGES += \
+    CoverClock
+
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/common/configs/privapp-permissions-coverclock.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/privapp-permissions-coverclock.xml
+
 # IMS: Android 11 ImsService with an in-tree SIP/IMS stack (packages/apps/PhhIms),
 # plus the minimal CSC that makes sec-ril load the IMS modem configuration.
 PRODUCT_PACKAGES += \

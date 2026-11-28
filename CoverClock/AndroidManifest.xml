@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Cover clock for the Samsung W2017 (dual-screen folder).
+     Behaves like the stock "Premium watch": on lid close the screen is woken,
+     the clock is shown over the keyguard and ~5 s later the device goes to
+     sleep.  Opening the lid dismisses it.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.lineageos.coverclock"
+    android:sharedUserId="android.uid.system"
+    android:versionCode="1"
+    android:versionName="1.0">
+
+    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="30" />
+
+    <uses-permission android:name="android.permission.DEVICE_POWER" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.START_ACTIVITIES_FROM_BACKGROUND" />
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+
+    <application
+        android:name=".CoverClockApp"
+        android:allowBackup="false"
+        android:directBootAware="true"
+        android:label="@string/app_name"
+        android:persistent="true"
+        android:theme="@style/CoverClockTheme">
+
+        <activity
+            android:name=".CoverClockActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:noHistory="false"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:taskAffinity="org.lineageos.coverclock.task"
+            android:theme="@style/CoverClockTheme"
+            android:turnScreenOn="true" />
+    </application>
+</manifest>
