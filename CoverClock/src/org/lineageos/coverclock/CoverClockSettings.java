@@ -32,6 +32,8 @@ public class CoverClockSettings extends Activity {
             "钛黑 Titan Black",
             "皓月 Moon Light",
             "暗月 Moon Dark",
+            "锯齿 Sawtooth",
+            "双时区 Dual Clock",
     };
 
     private WatchView mPreview;

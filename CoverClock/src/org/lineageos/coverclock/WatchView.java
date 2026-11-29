@@ -26,6 +26,7 @@ import android.view.View;
 import java.util.Calendar;
 import java.util.Locale;
 import java.util.Random;
+import java.util.TimeZone;
 
 /**
  * Analog watch face modelled on the stock PremiumWatch styles.
@@ -42,7 +43,9 @@ public class WatchView extends View {
     public static final int STYLE_TITAN_BLACK = 1;
     public static final int STYLE_MOON_LIGHT = 2;
     public static final int STYLE_MOON_DARK = 3;
-    public static final int STYLE_COUNT = 4;
+    public static final int STYLE_SAWTOOTH = 4;
+    public static final int STYLE_DUAL = 5;
+    public static final int STYLE_COUNT = 6;
 
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mText = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -126,6 +129,10 @@ public class WatchView extends View {
                 return "Moon Light";
             case STYLE_MOON_DARK:
                 return "Moon Dark";
+            case STYLE_SAWTOOTH:
+                return "Sawtooth";
+            case STYLE_DUAL:
+                return "Dual Clock";
             case STYLE_PEARL_GOLD:
             default:
                 return "Pearl Gold";
@@ -192,8 +199,13 @@ public class WatchView extends View {
         drawSignature(canvas);
         drawMoonWindow(canvas);
         drawDateWindow(canvas, cal);
+        if (mStyle == STYLE_DUAL) {
+            drawDualRows(canvas, cal);
+        }
         drawHands(canvas, cal);
-        drawFooter(canvas, cal);
+        if (mStyle != STYLE_DUAL) {
+            drawFooter(canvas, cal);
+        }
         drawGlass(canvas);
 
         if (mRunning) {
@@ -222,6 +234,12 @@ public class WatchView extends View {
             case STYLE_MOON_DARK:
                 return new int[]{0xFF2A3550, 0xFFB8C8E8, 0xFF6070A0, 0xFFE0E8FF,
                         0xFF3A4560, 0xFFB8C8E8, 0xFF6070A0, 0xFFE0E8FF, 0xFF2A3550};
+            case STYLE_SAWTOOTH:
+                return new int[]{0xFF2E2E2E, 0xFFE8E8E8, 0xFF808080, 0xFFF8F8F8,
+                        0xFF3A3A3A, 0xFFE8E8E8, 0xFF808080, 0xFFF8F8F8, 0xFF2E2E2E};
+            case STYLE_DUAL:
+                return new int[]{0xFF2A3550, 0xFFC0D0F0, 0xFF6070A0, 0xFFE8F0FF,
+                        0xFF3A4560, 0xFFC0D0F0, 0xFF6070A0, 0xFFE8F0FF, 0xFF2A3550};
             case STYLE_PEARL_GOLD:
             default:
                 return new int[]{0xFF7A5C16, 0xFFF3DFA0, 0xFFB08A2E, 0xFFFFF0C2,
@@ -237,6 +255,10 @@ public class WatchView extends View {
                 return 0xFFF7F3E8;
             case STYLE_MOON_DARK:
                 return 0xFF0B1224;
+            case STYLE_SAWTOOTH:
+                return 0xFF141416;
+            case STYLE_DUAL:
+                return 0xFF0E1626;
             case STYLE_PEARL_GOLD:
             default:
                 return 0xFFFFFEF9;
@@ -251,6 +273,10 @@ public class WatchView extends View {
                 return 0xFF3A3F4A;
             case STYLE_MOON_DARK:
                 return 0xFFC0D0F0;
+            case STYLE_SAWTOOTH:
+                return 0xFFD8D8D8;
+            case STYLE_DUAL:
+                return 0xFFC8D4F0;
             case STYLE_PEARL_GOLD:
             default:
                 return 0xFF6E5313;
@@ -265,6 +291,10 @@ public class WatchView extends View {
                 return 0xFF6A7080;
             case STYLE_MOON_DARK:
                 return 0xFFA0B4E0;
+            case STYLE_SAWTOOTH:
+                return 0xFFC0C0C0;
+            case STYLE_DUAL:
+                return 0xFFA8B8E0;
             case STYLE_PEARL_GOLD:
             default:
                 return 0xFF8A6A18;
@@ -278,6 +308,10 @@ public class WatchView extends View {
             case STYLE_MOON_LIGHT:
                 return 0xFFFFFFFF;
             case STYLE_MOON_DARK:
+                return 0xFFD0D8F0;
+            case STYLE_SAWTOOTH:
+                return 0xFFE0E0E0;
+            case STYLE_DUAL:
                 return 0xFFD0D8F0;
             case STYLE_PEARL_GOLD:
             default:
@@ -293,6 +327,10 @@ public class WatchView extends View {
                 return new int[]{0xFFE8E8E8, 0xFFB0B8C8, 0xFF6A7488};
             case STYLE_MOON_DARK:
                 return new int[]{0xFFC0D0F0, 0xFF8090C0, 0xFF405070};
+            case STYLE_SAWTOOTH:
+                return new int[]{0xFFE8E8E8, 0xFFB0B0B0, 0xFF606060};
+            case STYLE_DUAL:
+                return new int[]{0xFFC0D0F0, 0xFF8090C0, 0xFF405070};
             case STYLE_PEARL_GOLD:
             default:
                 return new int[]{0xFFF7E3A8, 0xFFD9B65C, 0xFF9A7620};
@@ -307,6 +345,10 @@ public class WatchView extends View {
                 return 0xFF4A5568;
             case STYLE_MOON_DARK:
                 return 0xFF2A3550;
+            case STYLE_SAWTOOTH:
+                return 0xFF2E2E2E;
+            case STYLE_DUAL:
+                return 0xFF2A3550;
             case STYLE_PEARL_GOLD:
             default:
                 return 0xFF6E5313;
@@ -318,6 +360,10 @@ public class WatchView extends View {
             case STYLE_MOON_LIGHT:
                 return new int[]{0xFFF8F8F8, 0xFFC8D0E0, 0xFF707A90, 0xFF3A4048};
             case STYLE_MOON_DARK:
+                return new int[]{0xFFE8F0FF, 0xFFB0C4E8, 0xFF7080B0, 0xFF405070};
+            case STYLE_SAWTOOTH:
+                return new int[]{0xFFF9E9B4, 0xFFE3C471, 0xFFA68128, 0xFF7A5C16};
+            case STYLE_DUAL:
                 return new int[]{0xFFE8F0FF, 0xFFB0C4E8, 0xFF7080B0, 0xFF405070};
             case STYLE_TITAN_BLACK:
             case STYLE_PEARL_GOLD:
@@ -331,6 +377,10 @@ public class WatchView extends View {
             case STYLE_MOON_LIGHT:
                 return 0x994A5568;
             case STYLE_MOON_DARK:
+                return 0x992A3550;
+            case STYLE_SAWTOOTH:
+                return 0x996E5313;
+            case STYLE_DUAL:
                 return 0x992A3550;
             case STYLE_TITAN_BLACK:
             case STYLE_PEARL_GOLD:
@@ -347,6 +397,10 @@ public class WatchView extends View {
                 return 0xFF0A1020;
             case STYLE_MOON_LIGHT:
                 return 0xFFFFFFFF;
+            case STYLE_SAWTOOTH:
+                return 0xFF0A0A0A;
+            case STYLE_DUAL:
+                return 0xFF0A1020;
             case STYLE_PEARL_GOLD:
             default:
                 return 0xFFFFFDF6;
@@ -359,6 +413,10 @@ public class WatchView extends View {
                 return 0xFF6A7488;
             case STYLE_MOON_DARK:
                 return 0xFF8090C0;
+            case STYLE_SAWTOOTH:
+                return 0xFFB08A2E;
+            case STYLE_DUAL:
+                return 0xFF8090C0;
             case STYLE_TITAN_BLACK:
             case STYLE_PEARL_GOLD:
             default:
@@ -370,6 +428,10 @@ public class WatchView extends View {
         switch (mStyle) {
             case STYLE_MOON_LIGHT:
                 return 0xFF2A2A2A;
+            case STYLE_SAWTOOTH:
+                return 0xFFF0E6C8;
+            case STYLE_DUAL:
+                return 0xFFD0E0FF;
             case STYLE_TITAN_BLACK:
             case STYLE_MOON_DARK:
                 return 0xFFF0E6C8;
@@ -411,14 +473,18 @@ public class WatchView extends View {
         c.drawCircle(mCx, mCy, mR * 0.968f, mPaint);
         mPaint.setShader(null);
 
-        for (int i = 0; i < 72; i++) {
-            double a = Math.toRadians(i * 5.0);
-            float x = mCx + (float) (Math.cos(a) * mR * 0.902f);
-            float y = mCy + (float) (Math.sin(a) * mR * 0.902f);
-            mPaint.setColor(pearlColor());
-            c.drawCircle(x, y, mR * 0.0095f, mPaint);
-            mPaint.setColor(0x66FFFFFF);
-            c.drawCircle(x - mR * 0.0025f, y - mR * 0.0025f, mR * 0.0035f, mPaint);
+        if (mStyle == STYLE_SAWTOOTH) {
+            drawSawTeeth(c);
+        } else {
+            for (int i = 0; i < 72; i++) {
+                double a = Math.toRadians(i * 5.0);
+                float x = mCx + (float) (Math.cos(a) * mR * 0.902f);
+                float y = mCy + (float) (Math.sin(a) * mR * 0.902f);
+                mPaint.setColor(pearlColor());
+                c.drawCircle(x, y, mR * 0.0095f, mPaint);
+                mPaint.setColor(0x66FFFFFF);
+                c.drawCircle(x - mR * 0.0025f, y - mR * 0.0025f, mR * 0.0035f, mPaint);
+            }
         }
     }
 
@@ -677,6 +743,19 @@ public class WatchView extends View {
         mText.setColor(dateTextColor());
         String day = String.valueOf(cal.get(Calendar.DAY_OF_MONTH));
         c.drawText(day, dx, dy + mText.getTextSize() * 0.34f, mText);
+
+        if (mStyle == STYLE_SAWTOOTH) {
+            Calendar prev = (Calendar) cal.clone();
+            prev.add(Calendar.DAY_OF_MONTH, -1);
+            Calendar next = (Calendar) cal.clone();
+            next.add(Calendar.DAY_OF_MONTH, 1);
+            mText.setTextSize(mR * 0.036f);
+            mText.setColor(0x99C0C0C0);
+            c.drawText(String.valueOf(prev.get(Calendar.DAY_OF_MONTH)),
+                    dx - w * 0.78f, dy + mText.getTextSize() * 0.34f, mText);
+            c.drawText(String.valueOf(next.get(Calendar.DAY_OF_MONTH)),
+                    dx + w * 0.78f, dy + mText.getTextSize() * 0.34f, mText);
+        }
     }
 
     // --------------------------------------------------------------------- hands
@@ -791,5 +870,89 @@ public class WatchView extends View {
                 new float[]{0f, 0.65f, 1f}, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, getWidth(), getHeight(), mPaint);
         mPaint.setShader(null);
+    }
+
+
+    private void drawSawTeeth(Canvas c) {
+        final int n = 60;
+        for (int i = 0; i < n; i++) {
+            double a = Math.toRadians(i * 360.0 / n - 90);
+            double half = Math.toRadians(0.55 * 360.0 / n);
+            float rOut = mR * 0.930f;
+            float rIn = mR * 0.900f;
+            float x0 = mCx + (float) (Math.cos(a - half) * rIn);
+            float y0 = mCy + (float) (Math.sin(a - half) * rIn);
+            float x1 = mCx + (float) (Math.cos(a) * rOut);
+            float y1 = mCy + (float) (Math.sin(a) * rOut);
+            float x2 = mCx + (float) (Math.cos(a + half) * rIn);
+            float y2 = mCy + (float) (Math.sin(a + half) * rIn);
+            mPath.reset();
+            mPath.moveTo(x0, y0);
+            mPath.lineTo(x1, y1);
+            mPath.lineTo(x2, y2);
+            mPath.close();
+            mPaint.setStyle(Paint.Style.FILL);
+            mPaint.setColor(0xFFD8D8D8);
+            c.drawPath(mPath, mPaint);
+            mPaint.setStyle(Paint.Style.STROKE);
+            mPaint.setStrokeWidth(1.2f);
+            mPaint.setColor(0xFF3A3A3A);
+            c.drawPath(mPath, mPaint);
+        }
+    }
+
+    private void drawDualRows(Canvas c, Calendar cal) {
+        final float w = getWidth();
+        final float h = getHeight();
+
+        String dualCity = "LONDON";
+        String dualTz = "Europe/London";
+        try {
+            String name = Settings.System.getString(getContext().getContentResolver(),
+                    "premium_watch_dualclock_cityname");
+            String tz = Settings.System.getString(getContext().getContentResolver(),
+                    "premium_watch_dualclock_timezoneid");
+            if (name != null && !name.isEmpty()) {
+                dualCity = name.toUpperCase(Locale.ENGLISH);
+            }
+            if (tz != null && !tz.isEmpty()) {
+                dualTz = tz;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "dual clock settings", t);
+        }
+
+        String localTz = java.util.TimeZone.getDefault().getID();
+        String localCity = localTz.contains("/")
+                ? localTz.substring(localTz.lastIndexOf('/') + 1).replace('_', ' ').toUpperCase(Locale.ENGLISH)
+                : "LOCAL";
+
+        Calendar dual = Calendar.getInstance(java.util.TimeZone.getTimeZone(dualTz));
+        String localTime = String.format(Locale.US, "%02d:%02d",
+                cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE));
+        String dualTime = String.format(Locale.US, "%02d:%02d",
+                dual.get(Calendar.HOUR_OF_DAY), dual.get(Calendar.MINUTE));
+
+        drawDualRow(c, localCity, localTime, cal, w, h * 0.095f);
+        drawDualRow(c, dualCity, dualTime, dual, w, h * 0.905f);
+    }
+
+    private void drawDualRow(Canvas c, String city, String time, Calendar t, float w, float y) {
+        final boolean day = t.get(Calendar.HOUR_OF_DAY) >= 6 && t.get(Calendar.HOUR_OF_DAY) < 18;
+        mPaint.setStyle(Paint.Style.FILL);
+        mPaint.setColor(day ? 0xFFE3C471 : 0xFF8FA8E0);
+        c.drawCircle(w * 0.135f, y - w * 0.008f, w * 0.010f, mPaint);
+
+        mText.setTextAlign(Paint.Align.LEFT);
+        mText.setTextSize(w * 0.030f);
+        mText.setColor(0xFFA8B8E0);
+        mText.setLetterSpacing(0.25f);
+        c.drawText(city, w * 0.165f, y, mText);
+        mText.setLetterSpacing(0f);
+
+        mText.setTextAlign(Paint.Align.RIGHT);
+        mText.setTextSize(w * 0.034f);
+        mText.setColor(0xFFE8F0FF);
+        c.drawText(time, w * 0.865f, y, mText);
     }
 }
