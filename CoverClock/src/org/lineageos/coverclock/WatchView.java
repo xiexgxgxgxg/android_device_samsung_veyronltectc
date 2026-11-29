@@ -247,6 +247,9 @@ public class WatchView extends View {
         drawSignature(canvas);
         drawMoonWindow(canvas);
         drawDateWindow(canvas, cal);
+        if (mStyle == STYLE_PEARL_GOLD) {
+            drawTourbillon(canvas, t);
+        }
         if (mStyle == STYLE_DUAL) {
             drawDualRows(canvas, cal);
         }
@@ -1011,5 +1014,46 @@ public class WatchView extends View {
         mText.setTextSize(w * 0.034f);
         mText.setColor(0xFFE8F0FF);
         c.drawText(time, w * 0.865f, y, mText);
+    }
+
+    /**
+     * Pearl Gold exposes its balance wheel (pearlgold_balance_01..04 in the
+     * stock layout) at the 4-5 o'clock position; draw a spinning tourbillon
+     * there to match the stock face.
+     */
+    private void drawTourbillon(Canvas c, float t) {
+        final float tx = mCx + mR * 0.300f;
+        final float ty = mCy + mR * 0.265f;
+        final float tr = mR * 0.185f;
+
+        mPaint.setStyle(Paint.Style.FILL);
+        mPaint.setColor(0xFF0A0A0C);
+        c.drawCircle(tx, ty, tr, mPaint);
+
+        mPaint.setStyle(Paint.Style.STROKE);
+        mPaint.setStrokeWidth(mR * 0.016f);
+        mPaint.setShader(new SweepGradient(tx, ty,
+                new int[]{0xFF7A5C16, 0xFFF3DFA0, 0xFFB08A2E, 0xFFFFF0C2, 0xFF8A6A18},
+                new float[]{0f, 0.25f, 0.5f, 0.75f, 1f}));
+        c.drawCircle(tx, ty, tr * 0.92f, mPaint);
+        mPaint.setShader(null);
+
+        mPaint.setStrokeWidth(mR * 0.006f);
+        mPaint.setColor(0xFFE3C471);
+        c.save();
+        c.rotate(t * 40f, tx, ty);
+        c.drawCircle(tx, ty, tr * 0.62f, mPaint);
+        for (int i = 0; i < 3; i++) {
+            double a = Math.toRadians(i * 120);
+            c.drawLine(tx, ty, tx + (float) Math.cos(a) * tr * 0.62f,
+                    ty + (float) Math.sin(a) * tr * 0.62f, mPaint);
+        }
+        c.restore();
+
+        mPaint.setStyle(Paint.Style.FILL);
+        mPaint.setColor(0xFF2C6ED0);
+        c.drawCircle(tx, ty, mR * 0.014f, mPaint);
+        mPaint.setColor(0x88FFFFFF);
+        c.drawCircle(tx - mR * 0.004f, ty - mR * 0.004f, mR * 0.005f, mPaint);
     }
 }
