@@ -1,0 +1,36 @@
+# Samsung W2017 (veyronlte) 3x4 matrix keypad.
+#
+# Matches the linux,keymap in
+# arch/arm64/boot/dts/samsung/msm8996-sec-veyronlte-ctc-r0*.dtsi
+# (drivers/input/keyboard/samsung-keypad.c reports these Linux key codes).
+#
+# NOTE: key layout files use Android key *labels* (HOME, BACK, 1..0),
+# not "KEYCODE_*"; the latter makes KeyLayoutMap reject the whole file and
+# InputReader falls back to Generic.kl.
+
+key 2     1
+key 3     2
+key 4     3
+key 5     4
+key 6     5
+key 7     6
+key 8     7
+key 9     8
+key 10    9
+key 11    0
+
+key 231   CALL
+key 14    DEL
+key 580   APP_SWITCH
+key 172   HOME
+key 353   DPAD_CENTER
+
+key 105   DPAD_LEFT
+key 106   DPAD_RIGHT
+key 103   DPAD_UP
+key 108   DPAD_DOWN
+key 158   BACK
+
+key 254   APP_SWITCH
+key 522   STAR
+key 523   POUND

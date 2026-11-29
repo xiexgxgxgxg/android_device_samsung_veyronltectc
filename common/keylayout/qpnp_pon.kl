@@ -1,2 +1,5 @@
 key 116   POWER
 key 551   ENDCALL WAKE
+
+# The PMIC PON block reports the volume-down rocker as KEY_VOLUMEDOWN.
+key 114   VOLUME_DOWN
