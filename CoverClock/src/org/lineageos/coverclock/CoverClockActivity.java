@@ -154,7 +154,9 @@ public class CoverClockActivity extends Activity {
             mWatchView.setRunning(true);
         }
         mHandler.removeCallbacks(mTimeout);
-        mHandler.postDelayed(mTimeout, SHOW_TIMEOUT_MS);
+        if (android.os.SystemProperties.get("debug.coverclock.crt", "").isEmpty()) {
+            mHandler.postDelayed(mTimeout, SHOW_TIMEOUT_MS);
+        }
     }
 
     @Override
@@ -209,7 +211,7 @@ public class CoverClockActivity extends Activity {
             return;
         }
         final boolean doSleep = sleep;
-        mWatchView.playExit(new Runnable() {
+        final Runnable end = new Runnable() {
             @Override
             public void run() {
                 if (doSleep) {
@@ -217,7 +219,12 @@ public class CoverClockActivity extends Activity {
                 }
                 finishAndRemoveTask();
             }
-        });
+        };
+        if (doSleep) {
+            mWatchView.playScreenOff(end);
+        } else {
+            mWatchView.playExit(end);
+        }
     }
 
     /**

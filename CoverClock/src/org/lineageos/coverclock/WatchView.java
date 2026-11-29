@@ -66,6 +66,7 @@ public class WatchView extends View {
     private long mStartTime;
     private boolean mRunning;
     private boolean mExiting;
+    private float mCrtProgress;
 
     private int mStyle = STYLE_PEARL_GOLD;
 
@@ -158,6 +159,37 @@ public class WatchView extends View {
                 .start();
     }
 
+    /**
+     * Electron-beam style screen-off: the whole frame collapses into a bright
+     * horizontal line which then shrinks to a point (the stock display power
+     * controller uses an "electron beam" level for its screen-off transition).
+     */
+    public void playScreenOff(final Runnable endAction) {
+        if (mExiting) {
+            return;
+        }
+        mExiting = true;
+        setRunning(false);
+        android.animation.ValueAnimator animator =
+                android.animation.ValueAnimator.ofFloat(0f, 1f);
+        animator.setDuration(640L);
+        animator.setInterpolator(new android.view.animation.AccelerateInterpolator(1.4f));
+        animator.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(android.animation.ValueAnimator animation) {
+                mCrtProgress = (float) animation.getAnimatedValue();
+                invalidate();
+            }
+        });
+        animator.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                endAction.run();
+            }
+        });
+        animator.start();
+    }
+
     public void playExit(final Runnable endAction) {
         if (mExiting) {
             return;
@@ -190,6 +222,22 @@ public class WatchView extends View {
         final float t = (now - mStartTime) / 1000f;
         final Calendar cal = Calendar.getInstance();
 
+        String dbgCrt = android.os.SystemProperties.get("debug.coverclock.crt", "");
+        if (!dbgCrt.isEmpty()) {
+            try {
+                mCrtProgress = Float.parseFloat(dbgCrt);
+            } catch (Throwable ignored) {
+            }
+        }
+        final boolean crt = mCrtProgress > 0f;
+        if (crt) {
+            float sy = Math.max(0.008f, 1f - mCrtProgress * 0.99f);
+            float sx = mCrtProgress < 0.60f ? 1f
+                    : Math.max(0.01f, 1f - (mCrtProgress - 0.60f) * 2.5f);
+            canvas.save();
+            canvas.scale(sx, sy, mCx, mCy);
+        }
+
         drawBackground(canvas);
         drawBezel(canvas);
         drawDial(canvas);
@@ -207,6 +255,15 @@ public class WatchView extends View {
             drawFooter(canvas, cal);
         }
         drawGlass(canvas);
+
+        if (crt) {
+            canvas.restore();
+            final int alpha = (int) (220 * Math.min(1f, mCrtProgress * 1.8f));
+            mPaint.setStyle(Paint.Style.FILL);
+            mPaint.setColor((alpha << 24) | 0xFFFFFF);
+            final float half = Math.max(1.5f, mR * 0.006f * (1f - mCrtProgress));
+            canvas.drawRect(0, mCy - half, getWidth(), mCy + half, mPaint);
+        }
 
         if (mRunning) {
             postInvalidateOnAnimation();
