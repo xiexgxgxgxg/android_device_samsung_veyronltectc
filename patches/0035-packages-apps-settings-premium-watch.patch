@@ -1,0 +1,37 @@
+diff --git a/res/xml/display_settings.xml b/res/xml/display_settings.xml
+--- a/res/xml/display_settings.xml
++++ b/res/xml/display_settings.xml
+@@ -208,4 +208,13 @@
+         android:title="@string/display_vr_pref_title"
+         android:fragment="com.android.settings.display.VrDisplayPreferencePicker" />
+ 
++    <!-- Samsung folder: the outer-panel "premium watch" configuration screen -->
++    <Preference
++        android:key="premium_watch"
++        android:title="@string/premium_watch_title"
++        android:summary="@string/premium_watch_summary"
++        android:icon="@drawable/ic_settings_display">
++        <intent android:action="org.lineageos.coverclock.SETTINGS" />
++    </Preference>
++
+ </PreferenceScreen>
+diff --git a/res/values/strings.xml b/res/values/strings.xml
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -12243,4 +12243,6 @@
+     <string name="bluetooth_connect_access_dialog_negative">Don\u2019t connect</string>
+     <!-- Strings for Dialog connect button -->
+     <string name="bluetooth_connect_access_dialog_positive">Connect</string>
++    <string name="premium_watch_title">Advanced animated watch</string>
++    <string name="premium_watch_summary">Pearl Gold / Titan Black / Sawtooth / Dark Moon / Light Moon / Dual clock</string>
+ </resources>
+diff --git a/res/values-zh-rCN/strings.xml b/res/values-zh-rCN/strings.xml
+--- a/res/values-zh-rCN/strings.xml
++++ b/res/values-zh-rCN/strings.xml
+@@ -4979,4 +4979,6 @@
+     <string name="bluetooth_connect_access_dialog_content" msgid="4336436466468405850">"“<xliff:g id="DEVICE_NAME_0">%1$s</xliff:g>”想连接到此手机。\n\n您之前没有连接过“<xliff:g id="DEVICE_NAME_1">%2$s</xliff:g>”。"</string>
+     <string name="bluetooth_connect_access_dialog_negative" msgid="4944672755226375059">"不连接"</string>
+     <string name="bluetooth_connect_access_dialog_positive" msgid="3630561675207269710">"连接"</string>
++    <string name="premium_watch_title">高级动画手表</string>
++    <string name="premium_watch_summary">珍珠金 / 钛黑 / 锯齿 / 暗月 / 皓月 / 双时钟</string>
+ </resources>

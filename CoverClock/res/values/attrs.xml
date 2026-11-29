@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Custom attributes of the stock PremiumWatch AnalogClock widget. -->
+    <declare-styleable name="AnalogClock">
+        <attr name="hand_hour" format="reference" />
+        <attr name="hand_hour_dual" format="reference" />
+        <attr name="hand_minute" format="reference" />
+        <attr name="hand_minute_dual" format="reference" />
+        <attr name="hand_sec" format="reference" />
+        <attr name="hand_sec_dual" format="reference" />
+        <attr name="center" format="reference" />
+        <attr name="center_dual" format="reference" />
+        <attr name="showDate" format="boolean" />
+    </declare-styleable>
+</resources>

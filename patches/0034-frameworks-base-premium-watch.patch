@@ -1,0 +1,175 @@
+--- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
++++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+@@ -155,6 +155,8 @@
+ import android.os.Trace;
+ import android.os.UEventObserver;
+ import android.os.UserHandle;
++import android.telephony.TelephonyManager;
++import com.android.internal.widget.LockPatternUtils;
+ import android.os.VibrationEffect;
+ import android.os.Vibrator;
+ import android.provider.DeviceConfig;
+@@ -331,6 +333,15 @@
+     private static final String ACTION_TORCH_OFF =
+             "com.android.server.policy.PhoneWindowManager.ACTION_TORCH_OFF";
+ 
++    // Samsung folder "premium watch" (outer LCD clock)
++    private static final String ACTION_START_WATCH =
++            "com.sec.android.intent.action.START_WATCH";
++    private static final String ACTION_PAUSE_WATCH =
++            "com.sec.android.intent.action.PAUSE_WATCH";
++    private static final String ACTION_FLIP_OPEN = "com.samsung.flipfolder.OPEN";
++    private static final String FEATURE_FOLDER_TYPE = "com.sec.feature.folder_type";
++    private static final String FEATURE_DUAL_LCD = "com.sec.feature.dual_lcd";
++
+     /**
+      * Keyguard stuff
+      */
+@@ -2277,6 +2288,113 @@
+         filter = new IntentFilter();
+         filter.addAction(ACTION_TORCH_OFF);
+         context.registerReceiver(torchReceiver, filter);
++
++        // The premium watch activity broadcasts PAUSE_WATCH once its exit
++        // animation is over; with the folder still closed that is the signal to
++        // really turn the panel off (stock Samsung behaviour).
++        BroadcastReceiver premiumWatchReceiver = new BroadcastReceiver() {
++            @Override
++            public void onReceive(Context context, Intent intent) {
++                if (ACTION_PAUSE_WATCH.equals(intent.getAction())
++                        && mDefaultDisplayPolicy.getLidState() != LID_OPEN) {
++                    goToSleep(SystemClock.uptimeMillis(),
++                            PowerManager.GO_TO_SLEEP_REASON_LID_SWITCH,
++                            PowerManager.GO_TO_SLEEP_FLAG_NO_DOZE);
++                }
++            }
++        };
++        context.registerReceiver(premiumWatchReceiver,
++                new IntentFilter(ACTION_PAUSE_WATCH));
++    }
++
++    /** True on devices with two LCDs inside a folder body (SM-W2017). */
++    private boolean isFolderTypeDevice() {
++        return mPackageManager.hasSystemFeature(FEATURE_FOLDER_TYPE)
++                && mPackageManager.hasSystemFeature(FEATURE_DUAL_LCD);
++    }
++
++    /**
++     * Stock PremiumWatch protection conditions: watch enabled, auto lock on,
++     * no camera, no call, setup complete and a lock screen configured.
++     */
++    private boolean isPremiumWatchAllowed() {
++        if (!isFolderTypeDevice()) {
++            return false;
++        }
++        try {
++            final ContentResolver cr = mContext.getContentResolver();
++            if (Settings.System.getInt(cr, "premium_watch_switch_onoff", 1) != 1) {
++                return false;
++            }
++            if (Settings.System.getInt(cr, "sub_lcd_auto_lock", 1) != 1) {
++                return false;
++            }
++            if ("1".equals(SystemProperties.get("service.camera.running", "0"))) {
++                return false;
++            }
++            final TelephonyManager tm =
++                    mContext.getSystemService(TelephonyManager.class);
++            if (tm != null && tm.isOffhook()) {
++                return false;
++            }
++            if (!isUserSetupComplete()) {
++                return false;
++            }
++            if (new LockPatternUtils(mContext)
++                    .isLockScreenDisabled(UserHandle.USER_CURRENT)) {
++                return false;
++            }
++            return true;
++        } catch (Throwable t) {
++            Slog.w(TAG, "premium watch conditions failed", t);
++            return false;
++        }
++    }
++
++    /** Lid closed: wake the panel, lock and let the watch app draw the clock. */
++    private void handlePremiumWatchLidClosed() {
++        if (!isFolderTypeDevice()) {
++            return;
++        }
++        if (isPremiumWatchAllowed()) {
++            mContext.sendBroadcastAsUser(new Intent(ACTION_START_WATCH), UserHandle.CURRENT);
++            lockNow(null);
++            wakeUp(SystemClock.uptimeMillis(), mAllowTheaterModeWakeFromLidSwitch,
++                    PowerManager.WAKE_REASON_LID, "android.policy:PREMIUM_WATCH");
++            return;
++        }
++        // Stock still locks the device, just without showing the watch.
++        try {
++            final ContentResolver cr = mContext.getContentResolver();
++            final boolean autoLock =
++                    Settings.System.getInt(cr, "sub_lcd_auto_lock", 1) == 1;
++            final boolean camera =
++                    "1".equals(SystemProperties.get("service.camera.running", "0"));
++            final TelephonyManager tm =
++                    mContext.getSystemService(TelephonyManager.class);
++            final boolean offhook = tm != null && tm.isOffhook();
++            if (autoLock && mKeyguardDelegate != null && !mKeyguardDelegate.isShowing()
++                    && (isKeyguardSecure(UserHandle.USER_CURRENT) || (!camera && !offhook))) {
++                lockNow(null);
++            }
++        } catch (Throwable t) {
++            Slog.w(TAG, "premium watch lock failed", t);
++        }
++    }
++
++    /** Lid open: the stock framework sends a sticky flipfolder.OPEN broadcast. */
++    private void notifyPremiumWatchLidOpen() {
++        if (!isFolderTypeDevice()) {
++            return;
++        }
++        try {
++            Intent intent = new Intent(ACTION_FLIP_OPEN);
++            intent.putExtra("flipOpen", true);
++            intent.addFlags(Intent.FLAG_RECEIVER_REPLACE_PENDING);
++            mContext.sendStickyBroadcastAsUser(intent, UserHandle.CURRENT);
++        } catch (Throwable t) {
++            Slog.w(TAG, "unable to send flipfolder.OPEN", t);
++        }
+     }
+ 
+     private void updateKeyAssignments() {
+@@ -4084,8 +4202,12 @@
+         if (lidOpen) {
+             wakeUp(SystemClock.uptimeMillis(), mAllowTheaterModeWakeFromLidSwitch,
+                     PowerManager.WAKE_REASON_LID, "android.policy:LID");
+-        } else if (getLidBehavior() != LID_BEHAVIOR_SLEEP) {
+-            mPowerManager.userActivity(SystemClock.uptimeMillis(), false);
++            notifyPremiumWatchLidOpen();
++        } else {
++            if (getLidBehavior() != LID_BEHAVIOR_SLEEP) {
++                mPowerManager.userActivity(SystemClock.uptimeMillis(), false);
++            }
++            handlePremiumWatchLidClosed();
+         }
+     }
+ 
+@@ -4178,6 +4300,18 @@
+         final int displayId = event.getDisplayId();
+         final boolean isInjected = (policyFlags & WindowManagerPolicy.FLAG_INJECTED) != 0;
+ 
++        // Premium watch peek: volume-down with the folder closed and the screen
++        // off shows the clock instead of changing the volume.
++        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
++                && mDefaultDisplayPolicy.getLidState() != LID_OPEN
++                && !interactive && isPremiumWatchAllowed()) {
++            if (down) {
++                mContext.sendBroadcastAsUser(new Intent(ACTION_START_WATCH),
++                        UserHandle.CURRENT);
++            }
++            return 0;
++        }
++
+         // If screen is off then we treat the case where the keyguard is open but hidden
+         // the same as if it were open and in front.
+         // This will prevent any keys other than the power button from waking the screen

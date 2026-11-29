@@ -1,5 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">合盖时钟</string>
-    <string name="settings_name">合盖时钟设置</string>
+    <string name="app_name">高级动画手表</string>
+    <string name="settings_name">高级动画手表</string>
+    <string name="no_weather_data">无天气数据</string>
+
+    <string name="style_dual">双时钟</string>
+    <string name="style_pearlgold">珍珠金</string>
+    <string name="style_titan">钛黑</string>
+    <string name="style_sawtooth">锯齿</string>
+    <string name="style_darkmoon">暗月</string>
+    <string name="style_lightmoon">皓月</string>
+
+    <string name="settings_title">高级动画手表</string>
+    <string name="settings_enable">合盖时显示</string>
+    <string name="settings_style">表盘样式</string>
+    <string name="settings_sound">秒钟滴答声</string>
+    <string name="settings_signature">显示签名</string>
+    <string name="settings_signature_text">签名文字</string>
+    <string name="settings_dual_city">双时钟城市</string>
+    <string name="settings_preview">预览</string>
+    <string name="settings_hint">时钟显示 5 秒后自动淡出并息屏；开盖立即退出，左右滑动可退出。</string>
+    <string name="settings_auto_lock">合盖时自动锁屏</string>
 </resources>

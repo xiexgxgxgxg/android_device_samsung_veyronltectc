@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ported from PremiumWatch res/layout/clock10_layout.xml (stock geometry). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+    <FrameLayout android:id="@+id/clock10" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/titanblack_background">
+        <FrameLayout android:id="@+id/clock10_digital_time" android:layout_width="match_parent" android:layout_height="match_parent">
+            <TextView android:id="@+id/clock10_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="52.7dp" android:gravity="center_horizontal" android:textSize="18dp" android:textColor="#ff988766" />
+            <org.lineageos.coverclock.widget.FanShapeTextView android:id="@+id/clock10_fanshape_name" android:layout_width="match_parent" android:layout_height="match_parent" />
+            <ImageView android:id="@+id/hour_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="97dp" android:layout_marginTop="56dp" android:visibility="visible" />
+            <ImageView android:id="@+id/hour_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="136dp" android:layout_marginTop="56dp" android:visibility="visible" />
+            <ImageView android:id="@+id/colon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="172dp" android:layout_marginTop="56dp" android:src="@drawable/titanblack_colon" android:visibility="visible" />
+            <ImageView android:id="@+id/minite_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="188dp" android:layout_marginTop="56dp" android:visibility="visible" />
+            <ImageView android:id="@+id/minite_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="227dp" android:layout_marginTop="56dp" android:visibility="visible" />
+            <ImageView android:id="@+id/am_pm" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="122dp" android:visibility="visible" />
+            <LinearLayout android:id="@+id/weather_info" android:layout_width="match_parent" android:layout_height="87dp" android:layout_marginTop="518dp" android:orientation="horizontal" android:gravity="center" android:visibility="gone">
+                <LinearLayout android:layout_width="82dp" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+                    <TextView android:id="@+id/weekday" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:textSize="14dp" android:textColor="#ffedc993" android:fontFamily="sans-serif-regular" />
+                    <ImageView android:id="@+id/weather" android:layout_width="42dp" android:layout_height="42dp" />
+                    <TextView android:id="@+id/temperature" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:textSize="19dp" android:textColor="#ffedc993" android:fontFamily="sans-serif-regular" />
+                </LinearLayout>
+                <ImageView android:id="@+id/weather_dot1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/titanblack_dot_01" android:visibility="visible" />
+                <LinearLayout android:layout_width="82dp" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+                    <TextView android:id="@+id/weekday_after1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:textSize="14dp" android:textColor="#7fedc993" android:fontFamily="sans-serif-regular" />
+                    <ImageView android:id="@+id/weather_after1" android:layout_width="42dp" android:layout_height="42dp" android:alpha="0.5" />
+                    <TextView android:id="@+id/temperature_after1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:textSize="19dp" android:textColor="#7fedc993" android:fontFamily="sans-serif-regular" />
+                </LinearLayout>
+                <ImageView android:id="@+id/weather_dot2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/titanblack_dot_01" android:visibility="visible" />
+                <LinearLayout android:layout_width="82dp" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+                    <TextView android:id="@+id/weekday_after2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:textSize="14dp" android:textColor="#7fedc993" android:fontFamily="sans-serif-regular" />
+                    <ImageView android:id="@+id/weather_after2" android:layout_width="42dp" android:layout_height="42dp" android:alpha="0.5" />
+                    <TextView android:id="@+id/temperature_after2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:textSize="19dp" android:textColor="#7fedc993" android:fontFamily="sans-serif-regular" />
+                </LinearLayout>
+            </LinearLayout>
+            <TextView android:id="@+id/no_weather_data" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="542dp" android:layout_gravity="center_horizontal" android:textColor="#ffedc993" android:text="@string/no_weather_data" android:fontFamily="sans-serif-regular" android:visibility="gone" />
+        </FrameLayout>
+        <ImageView android:id="@+id/black_circle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:src="@drawable/titanblack_circle_02" android:visibility="gone" />
+        <ImageView android:id="@+id/white_circle_01" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:src="@drawable/titanblack_circle_01" android:visibility="gone" android:alpha="0.34" />
+        <ImageView android:id="@+id/white_circle_02" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:src="@drawable/titanblack_circle_01" android:visibility="gone" android:alpha="0.34" />
+        <ImageView android:id="@+id/white_circle_03" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:src="@drawable/titanblack_circle_01" android:visibility="gone" android:alpha="0.34" />
+        <LinearLayout android:id="@+id/monthDate" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="350dp" android:orientation="horizontal" android:gravity="bottom|center_horizontal">
+            <TextView android:id="@+id/month" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="16dp" android:textColor="#ffb3b3b3" android:fontFamily="sans-serif-regular" android:visibility="visible" />
+            <TextView android:id="@+id/date" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textSize="25dp" android:textColor="#ffb3b3b3" android:fontFamily="sans-serif-regular" android:visibility="visible" />
+        </LinearLayout>
+        <FrameLayout android:id="@+id/titan_black_analogclock" android:layout_width="match_parent" android:layout_height="match_parent">
+            <ImageView android:id="@+id/hour" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="240.67dp" android:layout_gravity="center_horizontal" android:src="@drawable/titanblack_hours" android:visibility="gone" />
+            <ImageView android:id="@+id/minite" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="177.33dp" android:layout_marginTop="177dp" android:src="@drawable/titanblack_minutes" android:visibility="gone" />
+            <ImageView android:id="@+id/second" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="187.67dp" android:layout_gravity="center_horizontal" android:src="@drawable/titanblack_seconds" android:visibility="gone" />
+            <ImageView android:id="@+id/center" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="321.328dp" android:layout_gravity="center_horizontal" android:src="@drawable/titanblack_center" android:visibility="gone" />
+        </FrameLayout>
+    </FrameLayout>
+</LinearLayout>

@@ -1,22 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-     Cover clock for the Samsung W2017 (dual-screen folder).
-     Behaves like the stock "Premium watch": on lid close the screen is woken,
-     the clock is shown over the keyguard and ~5 s later the device goes to
-     sleep.  A swipe dismisses it and returns to the home screen.
+     Advanced animated watch for the Samsung W2017 (SM-W2017, dual-screen folder).
+
+     This is a source port of the stock Samsung "PremiumWatch" application: the
+     six watch faces, their layouts, the original QMG/PIO artwork, animations
+     and the five-second fade-out/sleep sequence are the stock ones.  The
+     PhoneWindowManager patch broadcasts START_WATCH / PAUSE_WATCH exactly like
+     the stock Samsung framework does.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.lineageos.coverclock"
     android:sharedUserId="android.uid.system"
-    android:versionCode="2"
-    android:versionName="1.1">
+    android:versionCode="3"
+    android:versionName="2.0">
 
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="30" />
 
     <uses-permission android:name="android.permission.DEVICE_POWER" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.STATUS_BAR" />
     <uses-permission android:name="android.permission.START_ACTIVITIES_FROM_BACKGROUND" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".CoverClockApp"
@@ -39,6 +44,11 @@
             android:taskAffinity="org.lineageos.coverclock.task"
             android:theme="@style/CoverClockTheme"
             android:turnScreenOn="true" />
+
+        <service
+            android:name=".CoverClockService"
+            android:directBootAware="true"
+            android:exported="false" />
 
         <activity
             android:name=".CoverClockSettings"

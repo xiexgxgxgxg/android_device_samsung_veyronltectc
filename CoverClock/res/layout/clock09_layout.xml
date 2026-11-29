@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ported from PremiumWatch res/layout/clock09_layout.xml (stock geometry). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+    <FrameLayout android:id="@+id/clock09" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/pearlgold_bg">
+        <ImageView android:id="@+id/pearlgold_wheel_img_07" android:layout_width="86dp" android:layout_height="86dp" android:layout_marginLeft="242dp" android:layout_marginTop="619dp" android:src="@drawable/pearlgold_wheel_img_07" android:visibility="visible" />
+        <ImageView android:id="@+id/pearlgold_wheel_img_06" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="69.67dp" android:layout_marginTop="498dp" android:src="@drawable/pearlgold_wheel_img_06" android:visibility="visible" />
+        <ImageView android:id="@+id/pearlgold_wheel_img_04" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="483.67dp" android:layout_marginTop="355.664dp" android:src="@drawable/pearlgold_wheel_img_04" android:visibility="visible" />
+        <ImageView android:id="@+id/pearlgold_wheel_img_03" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="14.33dp" android:layout_marginTop="543.328dp" android:src="@drawable/pearlgold_wheel_img_03" android:visibility="visible" />
+        <ImageView android:id="@+id/pearlgold_wheel_img_02" android:layout_width="78dp" android:layout_height="78dp" android:layout_marginLeft="63dp" android:layout_marginTop="589.656dp" android:src="@drawable/pearlgold_wheel_img_02" android:visibility="visible" />
+        <ImageView android:id="@+id/pearlgold_wheel_img_01" android:layout_width="126dp" android:layout_height="126dp" android:layout_marginLeft="143.67dp" android:layout_marginTop="569dp" android:src="@drawable/pearlgold_wheel_img_01" android:visibility="visible" />
+        <ImageView android:id="@+id/pearlgold_arms" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="372dp" android:src="@drawable/pearlgold_arms" android:visibility="visible" />
+        <ImageView android:id="@+id/pearlgold_balance_04" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="201dp" android:layout_marginTop="399dp" android:src="@drawable/pearlgold_balance_04" android:visibility="visible" />
+        <ImageView android:id="@+id/pearlgold_balance_03" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="251dp" android:layout_marginTop="449dp" android:src="@drawable/pearlgold_balance_03" android:visibility="visible" />
+        <ImageView android:id="@+id/pearlgold_balance_02" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="235dp" android:layout_marginTop="433dp" android:src="@drawable/pearlgold_balance_02" android:visibility="visible" />
+        <ImageView android:id="@+id/pearlgold_balance_01" android:layout_width="218.33dp" android:layout_height="218.33dp" android:layout_marginLeft="176.83dp" android:layout_marginTop="374.828dp" android:src="@drawable/pearlgold_balance_01" android:visibility="visible" />
+        <ImageView android:id="@+id/pearlgold_index_bg" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/pearlgold_index_bg" android:visibility="visible" />
+        <TextView android:id="@+id/clock09_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="52.7dp" android:gravity="center_horizontal" android:textSize="18dp" android:textColor="#ff988766" />
+        <org.lineageos.coverclock.widget.FanShapeTextView android:id="@+id/clock09_fanshape_name" android:layout_width="match_parent" android:layout_height="match_parent" />
+        <TextView android:id="@+id/date_1" android:layout_width="17dp" android:layout_height="wrap_content" android:layout_marginLeft="273.328dp" android:layout_marginTop="279.328dp" android:gravity="center" android:textSize="22dp" android:textColor="#7f000000" android:fontFamily="sans-serif-regular" android:visibility="visible" />
+        <TextView android:id="@+id/date_2" android:layout_width="17dp" android:layout_height="wrap_content" android:layout_marginLeft="295dp" android:layout_marginTop="279.328dp" android:gravity="center" android:textSize="22dp" android:textColor="#7f000000" android:fontFamily="sans-serif-regular" android:visibility="visible" />
+        <ImageView android:id="@+id/second" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="273dp" android:layout_marginTop="396dp" android:src="@drawable/pearlgold_seconds" android:visibility="visible" />
+        <org.lineageos.coverclock.widget.AnalogClock android:id="@+id/clock09_analogclock" android:layout_width="match_parent" android:layout_height="match_parent" app:hand_hour="@drawable/pearlgold_hours" app:hand_minute="@drawable/pearlgold_minutes" app:center="@drawable/pearlgold_hourspin" app:showDate="false" />
+    </FrameLayout>
+</LinearLayout>

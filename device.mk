@@ -40,6 +40,12 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.telephony.gsm.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.gsm.xml \
     frameworks/native/data/etc/android.hardware.telephony.ims.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.ims.xml
 
+# Samsung folder feature flags, used by PhoneWindowManager to enable the
+# outer-panel premium watch and by other folder-aware apps.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/common/configs/com.sec.feature.folder_type.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/com.sec.feature.folder_type.xml \
+    $(LOCAL_PATH)/common/configs/com.sec.feature.dual_lcd.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/com.sec.feature.dual_lcd.xml
+
 
 # Cover clock shown on the outer panel when the folder lid is closed
 PRODUCT_PACKAGES += \

@@ -182,3 +182,45 @@ out/target/product/veyronltectc/boot.img
 out/target/product/veyronltectc/dt.img
 out/target/product/veyronltectc/lineage-18.1-*-UNOFFICIAL-veyronltectc.zip
 ```
+
+## 高级动画手表 (Samsung PremiumWatch port)
+
+`CoverClock/` is a source port of the stock Samsung **PremiumWatch** app for the
+outer 1080x1920 panel, rebuilt as part of the LineageOS image.  It is not a
+re-drawing: the six faces use the original QMG/PIO artwork converted losslessly
+to PNG (`CoverClock/res/drawable-*`), the original `clock01/02/07/08/09/10`
+layouts (decoded from the stock APK, dp values kept verbatim), the original
+`anim_*` resources and a port of `AnalogClock`, `FanShapeTextView` and
+`RotateTextView`.  Style option -> layout:
+
+| `premium_watch_style_option` | 样式 | layout |
+|---|---|---|
+| 0 | 双时钟 Dual | `clock08_layout` |
+| 1 | 珍珠金 Pearl Gold | `clock09_layout` |
+| 2 | 钛黑 Titan Black | `clock10_layout` |
+| 3 | 锯齿 Sawtooth | `clock07_layout` |
+| 4 | 暗月 Dark Moon | `clock01_layout` |
+| 5 | 皓月 Light Moon | `clock02_layout` |
+
+Framework orchestration lives in
+`patches/0034-frameworks-base-premium-watch.patch` (PhoneWindowManager:
+START_WATCH on lid close, PAUSE_WATCH -> goToSleep, sticky
+`com.samsung.flipfolder.OPEN` on lid open, volume-down peek) and the Settings
+entry in `patches/0035-packages-apps-settings-premium-watch.patch`.
+`common/configs/com.sec.feature.{folder_type,dual_lcd}.xml` declare the folder
+features the framework checks.
+
+Settings keys are the stock ones, so a stock data partition keeps working:
+`premium_watch_switch_onoff`, `premium_watch_style_option`,
+`sub_lcd_auto_lock`, `premium_watch_sound`,
+`premium_watch_display_signature`, `premiumwatch_signature_str`,
+`premium_watch_dualclock_cityname`, `premium_watch_dualclock_timezoneid`
+(default `Samsung premium` / `LonDon` / `Europe/London`).
+
+Behaviour (identical to stock): lid close wakes the panel, locks the device and
+shows the face over the keyguard; 5 s later the face fades out
+(`anim_exit`, 2000 ms) and 500 ms later `PAUSE_WATCH` is sent and the activity
+finishes, at which point the framework calls `goToSleep(...,
+GO_TO_SLEEP_FLAG_NO_DOZE)`.  Lid open finishes immediately; a horizontal swipe
+of more than 200 px finishes; power/enter finish; back is swallowed; volume
+keys change the media volume.

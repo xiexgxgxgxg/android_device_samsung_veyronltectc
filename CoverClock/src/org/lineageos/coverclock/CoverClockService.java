@@ -1,0 +1,107 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Ported from Samsung PremiumWatch (com.sec.android.app.premiumwatch.service.WatchService).
+ */
+
+package org.lineageos.coverclock;
+
+import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.PowerManager;
+import android.util.Log;
+
+import org.lineageos.coverclock.util.PremWatch;
+
+/**
+ * Always-running service that turns START_WATCH into the watch activity.  The
+ * stock implementation also shows a placeholder over the IME; that part is not
+ * needed here because the cover panel has no IME.
+ */
+public class CoverClockService extends Service {
+
+    private static final String TAG = "CoverClockService";
+    private PowerManager.WakeLock mWakeLock;
+
+    private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (!CoverClockActivity.ACTION_START_WATCH.equals(intent.getAction())) {
+                return;
+            }
+            if (!PremWatch.enabled(context)) {
+                return;
+            }
+            acquireWakeLock();
+            launch(context);
+            new Handler().postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    releaseWakeLock();
+                }
+            }, 300L);
+        }
+    };
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        registerReceiver(mReceiver, new IntentFilter(CoverClockActivity.ACTION_START_WATCH));
+        Log.i(TAG, "watching for START_WATCH");
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        return START_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        unregisterReceiver(mReceiver);
+        releaseWakeLock();
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    private void launch(Context context) {
+        Intent i = new Intent(context, CoverClockActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_CLEAR_TASK
+                | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+        try {
+            context.startActivity(i);
+        } catch (Throwable t) {
+            Log.e(TAG, "unable to start watch", t);
+        }
+    }
+
+    private void acquireWakeLock() {
+        if (mWakeLock != null && mWakeLock.isHeld()) {
+            mWakeLock.release();
+        }
+        PowerManager pm = getSystemService(PowerManager.class);
+        if (pm != null) {
+            mWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "WatchService");
+            mWakeLock.setReferenceCounted(false);
+            mWakeLock.acquire(3000L);
+        }
+    }
+
+    private void releaseWakeLock() {
+        if (mWakeLock != null) {
+            if (mWakeLock.isHeld()) {
+                mWakeLock.release();
+            }
+            mWakeLock = null;
+        }
+    }
+}

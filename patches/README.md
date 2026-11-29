@@ -219,3 +219,46 @@ Apply from `frameworks/opt/telephony`:
 
     git apply -p1 <device>/patches/0007-telephony-probe-radio-hal-without-blocking.patch
 
+
+## 0034-frameworks-base-premium-watch.patch
+
+`frameworks/base`: the stock Samsung framework is what actually drives the
+outer-panel watch.  On lid close it broadcasts
+`com.sec.android.intent.action.START_WATCH`, locks the device and wakes the
+panel; the watch activity later broadcasts `PAUSE_WATCH`, which makes the
+framework call `goToSleep(..., GO_TO_SLEEP_FLAG_NO_DOZE)`.  On lid open the
+stock framework sends a sticky `com.samsung.flipfolder.OPEN` (extra
+`flipOpen=true`), and volume-down while the folder is closed and the panel is
+off peeks at the clock instead of changing the volume.
+
+The patch adds exactly those four pieces to
+`services/core/java/com/android/server/policy/PhoneWindowManager.java`:
+
+* `isFolderTypeDevice()` — `com.sec.feature.folder_type` +
+  `com.sec.feature.dual_lcd` (the two permission XMLs are copied by the device
+  tree, `device.mk`);
+* `isPremiumWatchAllowed()` — the stock protection conditions:
+  `premium_watch_switch_onoff`, `sub_lcd_auto_lock`, camera not running (the
+  vendor camera HAL sets `service.camera.running=1`), not off-hook, setup
+  complete, and a lock screen configured (`LockPatternUtils`);
+* `handlePremiumWatchLidClosed()` / `notifyPremiumWatchLidOpen()` — called from
+  `notifyLidSwitchChanged()`;
+* the volume-down peek in `interceptKeyBeforeQueueing()`;
+* a `PAUSE_WATCH` receiver registered in `init()` that calls
+  `goToSleep(SystemClock.uptimeMillis(), GO_TO_SLEEP_REASON_LID_SWITCH,
+  GO_TO_SLEEP_FLAG_NO_DOZE)` while the lid is not open.
+
+`config_lidControlsSleep=false` and `config_lidControlsScreenLock=true` in
+`common/overlay` keep the framework from sleeping before the watch has drawn.
+
+Apply:
+    (cd frameworks/base && git apply ../../device/samsung/veyronltectc/patches/0034-frameworks-base-premium-watch.patch)
+
+## 0035-packages-apps-settings-premium-watch.patch
+
+`packages/apps/Settings`: adds 设置 → 显示 → 高级动画手表
+(`display_settings.xml`) which starts `org.lineageos.coverclock.SETTINGS`
+(the `CoverClockSettings` activity), plus the English and zh-CN strings.
+
+Apply:
+    (cd packages/apps/Settings && git apply ../../../device/samsung/veyronltectc/patches/0035-packages-apps-settings-premium-watch.patch)

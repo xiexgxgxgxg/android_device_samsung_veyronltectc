@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ported from PremiumWatch res/layout/clock07_layout.xml (stock geometry). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+    <FrameLayout android:id="@+id/clock07" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/clock07_bg">
+        <ImageView android:id="@+id/sawtooth03" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="177.3dp" android:layout_marginTop="373dp" android:src="@drawable/sawtooth_sawtooth_img_03" android:visibility="visible" />
+        <ImageView android:id="@+id/sawtooth04" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="251dp" android:layout_marginTop="305.297dp" android:src="@drawable/sawtooth_sawtooth_img_04" android:visibility="visible" />
+        <ImageView android:id="@+id/sawtooth05" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="295.695dp" android:layout_marginTop="327dp" android:src="@drawable/sawtooth_sawtooth_img_05" android:visibility="visible" />
+        <ImageView android:id="@+id/sawtooth06" android:layout_width="250.67dp" android:layout_height="250.67dp" android:layout_marginLeft="130dp" android:layout_marginTop="49.3dp" android:src="@drawable/sawtooth_sawtooth_img_06" android:visibility="visible" />
+        <ImageView android:id="@+id/sawtooth07" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="93dp" android:layout_marginTop="66.3dp" android:src="@drawable/sawtooth_sawtooth_img_07" android:visibility="visible" />
+        <ImageView android:id="@+id/sawtooth08" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="422.7dp" android:layout_marginTop="402.297dp" android:src="@drawable/sawtooth_sawtooth_img_08" android:visibility="visible" />
+        <ImageView android:id="@+id/shadow01" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="55.7dp" android:layout_marginTop="195.7dp" android:src="@drawable/sawtooth_sawtooth_shadow_01" android:visibility="visible" />
+        <ImageView android:id="@+id/shadow02" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="197.7dp" android:layout_marginTop="393.297dp" android:src="@drawable/sawtooth_sawtooth_shadow_02" android:visibility="visible" />
+        <ImageView android:id="@+id/sawtooth01" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="55.7dp" android:layout_marginTop="195.7dp" android:src="@drawable/sawtooth_sawtooth_img_01" android:visibility="visible" />
+        <ImageView android:id="@+id/sawtooth02" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="197.7dp" android:layout_marginTop="393.297dp" android:src="@drawable/sawtooth_sawtooth_img_02" android:visibility="visible" />
+        <TextView android:id="@+id/date_before" android:layout_width="19dp" android:layout_height="15.33dp" android:layout_marginLeft="223.83dp" android:layout_marginTop="151dp" android:gravity="right" android:textSize="14dp" android:textColor="#7fffffff" android:fontFamily="arial" android:visibility="visible" />
+        <TextView android:id="@+id/date_after" android:layout_width="19dp" android:layout_height="15.33dp" android:layout_marginLeft="270.828dp" android:layout_marginTop="178.33dp" android:gravity="left" android:textSize="14dp" android:textColor="#7fffffff" android:fontFamily="arial" android:visibility="visible" />
+        <ImageView android:id="@+id/sawtooth_round" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="4dp" android:layout_gravity="center" android:src="@drawable/sawtooth_round_background" android:visibility="visible" />
+        <ImageView android:id="@+id/sawtooth_dial" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sawtooth_dial" android:visibility="visible" android:scaleType="fitXY" />
+        <ImageView android:id="@+id/second" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginRight="97.5dp" android:layout_gravity="center" android:src="@drawable/clock07_sec" android:visibility="visible" />
+        <TextView android:id="@+id/day" android:layout_width="28dp" android:layout_height="wrap_content" android:layout_marginLeft="243dp" android:layout_marginTop="178.66dp" android:gravity="center" android:textSize="8dp" android:textColor="#66ffffff" android:fontFamily="arial" android:visibility="visible" />
+        <TextView android:id="@+id/date" android:layout_width="19dp" android:layout_height="15.33dp" android:layout_marginLeft="247.5dp" android:layout_marginTop="163.33dp" android:gravity="center" android:textSize="14dp" android:textColor="#b2ffffff" android:fontFamily="arial" android:visibility="visible" />
+        <TextView android:id="@+id/clock07_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="52.7dp" android:gravity="center_horizontal" android:textSize="18dp" android:textColor="#ff988766" />
+        <org.lineageos.coverclock.widget.AnalogClock android:id="@+id/clock07_analogclock" android:layout_width="match_parent" android:layout_height="match_parent" app:hand_hour="@drawable/clock07_hour" app:hand_minute="@drawable/clock07_min" app:center="@drawable/clock07_center" app:showDate="false" />
+    </FrameLayout>
+</LinearLayout>

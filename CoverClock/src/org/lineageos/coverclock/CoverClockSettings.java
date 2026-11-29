@@ -5,72 +5,112 @@
 package org.lineageos.coverclock;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
-import android.provider.Settings;
+import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
+import org.lineageos.coverclock.util.PremWatch;
+
 /**
- * Simple settings screen: choose the watch face style and enable/disable the
- * clock.  Values are stored in Settings.System, mirroring the stock keys where
- * possible.
+ * 系统设置 → 显示 → 高级动画手表.
+ * 使用原厂 Settings.System 键名，切换后下次合盖立即生效。
  */
 public class CoverClockSettings extends Activity {
 
-    public static final String KEY_STYLE = "coverclock_style";
-
-    private static final String[] STYLE_LABELS = {
-            "珍珠金 Pearl Gold",
-            "钛黑 Titan Black",
-            "皓月 Moon Light",
-            "暗月 Moon Dark",
-            "锯齿 Sawtooth",
-            "双时区 Dual Clock",
+    private static final String[] STYLE_NAMES = {
+            "双时钟 Dual", "珍珠金 Pearl Gold", "钛黑 Titan Black",
+            "锯齿 Sawtooth", "暗月 Dark Moon", "皓月 Light Moon",
     };
 
-    private WatchView mPreview;
+    private static final String[] CITY_NAMES = {
+            "BeiJing", "LonDon", "NewYork", "Tokyo", "Paris", "Sydney", "Dubai", "Moscow",
+    };
+    private static final String[] CITY_TZ = {
+            "Asia/Shanghai", "Europe/London", "America/New_York", "Asia/Tokyo",
+            "Europe/Paris", "Australia/Sydney", "Asia/Dubai", "Europe/Moscow",
+    };
+
+    private TextView mCurrentStyle;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         final int pad = dp(20);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(0xFF0A0A0C);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF0A0A0C);
         root.setPadding(pad, pad, pad, pad);
+        scroll.addView(root);
 
         TextView title = new TextView(this);
-        title.setText("合盖时钟");
+        title.setText(R.string.settings_title);
         title.setTextColor(0xFFF3DFA0);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
         title.setGravity(Gravity.CENTER);
-        root.addView(title, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(title);
 
-        mPreview = new WatchView(this);
-        mPreview.setStyle(readStyle());
-        mPreview.setRunning(true);
-        LinearLayout.LayoutParams previewLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        previewLp.topMargin = dp(8);
-        root.addView(mPreview, previewLp);
+        mCurrentStyle = new TextView(this);
+        mCurrentStyle.setTextColor(0xFFB9B9B9);
+        mCurrentStyle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        mCurrentStyle.setGravity(Gravity.CENTER);
+        mCurrentStyle.setPadding(0, dp(4), 0, dp(12));
+        root.addView(mCurrentStyle);
 
+        Button preview = new Button(this);
+        preview.setText(R.string.settings_preview);
+        preview.setOnClickListener(new android.view.View.OnClickListener() {
+            @Override
+            public void onClick(android.view.View v) {
+                Intent i = new Intent(CoverClockSettings.this, CoverClockActivity.class);
+                i.putExtra("preview", true);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            }
+        });
+        root.addView(preview);
+
+        addSwitch(root, R.string.settings_enable, PremWatch.enabled(this),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton b, boolean checked) {
+                        android.provider.Settings.System.putInt(getContentResolver(),
+                                PremWatch.KEY_SWITCH, checked ? 1 : 0);
+                    }
+                });
+
+        addSwitch(root, R.string.settings_auto_lock, PremWatch.autoLock(this),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton b, boolean checked) {
+                        android.provider.Settings.System.putInt(getContentResolver(),
+                                PremWatch.KEY_AUTO_LOCK, checked ? 1 : 0);
+                    }
+                });
+
+        addSection(root, R.string.settings_style);
         RadioGroup group = new RadioGroup(this);
-        group.setOrientation(RadioGroup.VERTICAL);
-        final int current = readStyle();
-        for (int i = 0; i < WatchView.STYLE_COUNT; i++) {
+        final int current = PremWatch.style(this);
+        for (int i = 0; i < STYLE_NAMES.length; i++) {
             RadioButton rb = new RadioButton(this);
             rb.setId(1000 + i);
-            rb.setText(STYLE_LABELS[i]);
+            rb.setText(STYLE_NAMES[i]);
             rb.setTextColor(0xFFE8E8E8);
             rb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
             rb.setChecked(i == current);
@@ -80,70 +120,147 @@ public class CoverClockSettings extends Activity {
             @Override
             public void onCheckedChanged(RadioGroup g, int checkedId) {
                 int style = checkedId - 1000;
-                Settings.System.putInt(getContentResolver(), KEY_STYLE, style);
-                if (mPreview != null) {
-                    mPreview.setStyle(style);
+                android.provider.Settings.System.putInt(getContentResolver(),
+                        PremWatch.KEY_STYLE, style);
+                updateCurrentStyle(style);
+            }
+        });
+        root.addView(group);
+
+        addSwitch(root, R.string.settings_sound, PremWatch.sound(this),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton b, boolean checked) {
+                        android.provider.Settings.System.putInt(getContentResolver(),
+                                PremWatch.KEY_SOUND, checked ? 1 : 0);
+                    }
+                });
+
+        addSwitch(root, R.string.settings_signature, PremWatch.signatureEnabled(this),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton b, boolean checked) {
+                        android.provider.Settings.System.putInt(getContentResolver(),
+                                PremWatch.KEY_SIGNATURE_ON, checked ? 1 : 0);
+                    }
+                });
+
+        addTextEditor(root, R.string.settings_signature_text, PremWatch.signature(this),
+                new OnText() {
+                    @Override
+                    public void onText(String text) {
+                        android.provider.Settings.System.putString(getContentResolver(),
+                                PremWatch.KEY_SIGNATURE, text);
+                    }
+                });
+
+        addTextEditor(root, R.string.settings_dual_city,
+                PremWatch.dualCity(this) + "  (" + PremWatch.dualTimeZone(this) + ")",
+                new OnText() {
+                    @Override
+                    public void onText(String text) {
+                        // read-only field, the picker below sets the value
+                    }
+                }, false);
+        Button city = new Button(this);
+        city.setText(R.string.settings_dual_city);
+        city.setOnClickListener(new android.view.View.OnClickListener() {
+            @Override
+            public void onClick(android.view.View v) {
+                showCityPicker();
+            }
+        });
+        root.addView(city);
+
+        TextView hint = new TextView(this);
+        hint.setText(R.string.settings_hint);
+        hint.setTextColor(0xFF9A9A9A);
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        hint.setPadding(0, dp(16), 0, 0);
+        root.addView(hint);
+
+        setContentView(scroll);
+        updateCurrentStyle(current);
+    }
+
+    private void updateCurrentStyle(int style) {
+        if (style >= 0 && style < STYLE_NAMES.length) {
+            mCurrentStyle.setText(getString(R.string.settings_style) + ": " + STYLE_NAMES[style]);
+        }
+    }
+
+    private void addSection(LinearLayout root, int stringRes) {
+        TextView view = new TextView(this);
+        view.setText(stringRes);
+        view.setTextColor(0xFFF3DFA0);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        view.setPadding(0, dp(18), 0, dp(4));
+        root.addView(view);
+    }
+
+    private void addSwitch(LinearLayout root, int stringRes, boolean value,
+                           CompoundButton.OnCheckedChangeListener listener) {
+        CheckBox box = new CheckBox(this);
+        box.setText(stringRes);
+        box.setTextColor(0xFFE8E8E8);
+        box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        box.setChecked(value);
+        box.setOnCheckedChangeListener(listener);
+        root.addView(box);
+    }
+
+    private interface OnText {
+        void onText(String text);
+    }
+
+    private void addTextEditor(LinearLayout root, int titleRes, String value, OnText callback) {
+        addTextEditor(root, titleRes, value, callback, true);
+    }
+
+    private void addTextEditor(LinearLayout root, int titleRes, String value, OnText callback,
+                               boolean editable) {
+        TextView label = new TextView(this);
+        label.setText(titleRes);
+        label.setTextColor(0xFFE8E8E8);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        label.setPadding(0, dp(8), 0, 0);
+        root.addView(label);
+
+        EditText edit = new EditText(this);
+        edit.setText(value);
+        edit.setSingleLine(true);
+        edit.setTextColor(0xFFE8E8E8);
+        edit.setInputType(InputType.TYPE_CLASS_TEXT);
+        edit.setEnabled(editable);
+        edit.setOnFocusChangeListener(new android.view.View.OnFocusChangeListener() {
+            @Override
+            public void onFocusChange(android.view.View v, boolean hasFocus) {
+                if (!hasFocus) {
+                    callback.onText(((EditText) v).getText().toString());
                 }
             }
         });
-        root.addView(group, new LinearLayout.LayoutParams(
+        root.addView(edit, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        CheckBox enable = new CheckBox(this);
-        enable.setText("合盖时显示时钟");
-        enable.setTextColor(0xFFE8E8E8);
-        enable.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        enable.setChecked(Settings.System.getInt(getContentResolver(),
-                "premium_watch_switch_onoff", 1) == 1);
-        enable.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                Settings.System.putInt(getContentResolver(),
-                        "premium_watch_switch_onoff", isChecked ? 1 : 0);
-            }
-        });
-        root.addView(enable, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView hint = new TextView(this);
-        hint.setText("时钟显示时上滑可返回主界面");
-        hint.setTextColor(0xFF9A9A9A);
-        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        hint.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hintLp.bottomMargin = dp(8);
-        root.addView(hint, hintLp);
-
-        setContentView(root);
     }
 
-    private int readStyle() {
-        try {
-            return Settings.System.getInt(getContentResolver(),
-                    KEY_STYLE, WatchView.STYLE_PEARL_GOLD);
-        } catch (Throwable t) {
-            return WatchView.STYLE_PEARL_GOLD;
-        }
+    private void showCityPicker() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(R.string.settings_dual_city);
+        builder.setItems(CITY_NAMES, new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                android.provider.Settings.System.putString(getContentResolver(),
+                        PremWatch.KEY_DUAL_CITY, CITY_NAMES[which]);
+                android.provider.Settings.System.putString(getContentResolver(),
+                        PremWatch.KEY_DUAL_TZ, CITY_TZ[which]);
+                recreate();
+            }
+        });
+        builder.show();
     }
 
     private int dp(int value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (mPreview != null) {
-            mPreview.setRunning(true);
-        }
-    }
-
-    @Override
-    protected void onPause() {
-        super.onPause();
-        if (mPreview != null) {
-            mPreview.setRunning(false);
-        }
     }
 }

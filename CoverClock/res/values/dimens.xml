@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The stock resource uses values-sw360dp-xxhdpi for this offset; the
+         cover panel is 1080x1920 at 480 dpi (360 dp), so this is the value the
+         stock app actually picks. -->
+    <dimen name="analog_clock_watch_style2_y">298dp</dimen>
+</resources>

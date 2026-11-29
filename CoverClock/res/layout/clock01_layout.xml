@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ported from PremiumWatch res/layout/clock01_layout.xml (stock geometry). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+    <FrameLayout android:id="@+id/clock01" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/clock01_bg">
+        <TextView android:id="@+id/clock01_name" android:layout_width="170dp" android:layout_height="wrap_content" android:layout_marginTop="106dp" android:layout_gravity="center_horizontal" android:gravity="center" android:textSize="18dp" android:textColor="#ffb98b4b" />
+        <ImageView android:id="@+id/moonPhase" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="195dp" android:layout_gravity="center" android:visibility="visible" />
+        <TextView android:id="@+id/date" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="210dp" android:layout_gravity="center" android:gravity="center" android:textSize="20dp" android:textColor="#ffffffff" android:fontFamily="arial" android:visibility="visible" />
+        <org.lineageos.coverclock.widget.AnalogClock android:id="@+id/clock01_analogclock" android:layout_width="match_parent" android:layout_height="match_parent" app:hand_hour="@drawable/clock01_hour" app:hand_minute="@drawable/clock01_min" app:hand_sec="@drawable/clock01_sec" app:center="@drawable/clock01_center" app:showDate="false" />
+    </FrameLayout>
+</LinearLayout>

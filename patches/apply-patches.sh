@@ -50,5 +50,7 @@ apply frameworks/native            "$P/0030-frameworks-native-gralloc-mapper-no-
 apply frameworks/native            "$P/0031-frameworks-native-gralloc-2.0-mapper.patch"
 apply frameworks/base              "$P/0032-frameworks-base-drop-ogg-ringtones.patch"
 apply hardware/libhardware         "$P/0033-hardware-libhardware-dlopen-not-sphal.patch"
+apply frameworks/base              "$P/0034-frameworks-base-premium-watch.patch"
+apply packages/apps/Settings       "$P/0035-packages-apps-settings-premium-watch.patch"
 
 echo "all patches applied"
