@@ -1,0 +1,32 @@
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationBackgroundView.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationBackgroundView.java
+index 62d596b60a8..9879bea8de2 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationBackgroundView.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationBackgroundView.java
+@@ -68,12 +68,23 @@ public class NotificationBackgroundView extends View {
+     protected void onDraw(Canvas canvas) {
+         if (mClipTopAmount + mClipBottomAmount < mActualHeight - mBackgroundTop
+                 || mExpandAnimationRunning) {
+-            canvas.save();
+-            if (!mExpandAnimationRunning) {
++            if (mExpandAnimationRunning) {
++                // While launching an activity the background is intentionally expanded
++                // beyond this view, so it must not be confined.
++                canvas.save();
++                draw(canvas, mBackground);
++                canvas.restore();
++            } else {
++                // The custom background is drawn through a Drawable.  On this HWUI build a
++                // Drawable's draw() is not confined by the canvas clip, so the (opaque)
++                // notification background would cover the whole shade window and hide the
++                // notification cards / section headers.  Render it into a layer bounded by
++                // this view so the background can never leak outside of the notification row.
++                final int saveCount = canvas.saveLayer(0, 0, getWidth(), getHeight(), null);
+                 canvas.clipRect(0, mClipTopAmount, getWidth(), mActualHeight - mClipBottomAmount);
++                draw(canvas, mBackground);
++                canvas.restoreToCount(saveCount);
+             }
+-            draw(canvas, mBackground);
+-            canvas.restore();
+         }
+     }
+ 

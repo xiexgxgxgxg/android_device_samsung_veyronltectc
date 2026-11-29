@@ -264,3 +264,50 @@ Apply:
 
 Apply:
     (cd packages/apps/Settings && git apply ../../../device/samsung/veyronltectc/patches/0035-packages-apps-settings-premium-watch.patch)
+
+## 0036-frameworks-base-systemui-notification-bg-clip.patch (2026-11-30)
+
+`frameworks/base` (SystemUI): the notification shade turned into a solid sheet of
+white (dark mode: black) whenever the notification list occupied the panel and
+was scrollable.  The cards' rounded corners, the gap between sections (the
+wallpaper) and the `通知` / `静音` section headers all disappeared; scrolling the
+list to the bottom, or right-swiping a row, made it look correct again.
+
+Root cause: every `ExpandableNotificationRow` background is a
+`NotificationBackgroundView` that draws its custom `Drawable` in `onDraw()`.
+On this HWUI (A11 + Adreno 530) a `Drawable.draw()` is **not** confined by the
+canvas clip set right before it, so the opaque notification background
+(`notification_material_background_color`, #FFFFFFFF) was painted over the whole
+shade window instead of the row: everything below the QS card became white.
+The stack's own section background (`#E8EAED`) and the section headers were
+painted underneath it and therefore invisible.
+
+Evidence (all measured on the device):
+* hiding all `ExpandableNotificationRow`s, or only their
+  `backgroundNormal`/`backgroundDimmed` children, removes the white completely
+  and reveals the `#E8EAED` section background;
+* replacing the row background drawable with a solid green one paints the whole
+  window green, including `x=0` and `y=1900` (outside the row bounds
+  12..1068 x 47..314);
+* at the draw site `getLocationOnScreen()` = (12, 674), the canvas matrix is the
+  identity and `setBounds(0, 0, 1056, 314)` is correct; a
+  `canvas.drawRect(0, 0, 200, 200)` in the same `onDraw()` lands at the row's
+  top-left corner — so the canvas transform is right and it is the Drawable's
+  own draw that escapes;
+* `clipRect(..., Region.Op.REPLACE)` crashes SystemUI, always clipping does not
+  help, but wrapping the draw in `canvas.saveLayer(0, 0, getWidth(),
+  getHeight())` confines it.
+
+Fix: render the row background inside a layer bounded by the view.  The
+`mExpandAnimationRunning` branch is kept unconfined on purpose — while launching
+an activity from a notification the background is supposed to expand to the
+activity window.
+
+Verified: `cmd statusbar expand-notifications`, real pull-down gesture,
+scrolling the list, the lock screen shade, launching an app from a notification
+and re-opening the shade, and after a reboot; no SystemUI crash.  Frame time is
+unchanged within noise (53 ms -> 57 ms 50th percentile on this device, which is
+GPU bound already).
+
+Apply:
+    (cd frameworks/base && git apply ../../device/samsung/veyronltectc/patches/0036-frameworks-base-systemui-notification-bg-clip.patch)

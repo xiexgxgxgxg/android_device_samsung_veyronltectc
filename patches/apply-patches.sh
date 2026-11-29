@@ -52,5 +52,6 @@ apply frameworks/base              "$P/0032-frameworks-base-drop-ogg-ringtones.p
 apply hardware/libhardware         "$P/0033-hardware-libhardware-dlopen-not-sphal.patch"
 apply frameworks/base              "$P/0034-frameworks-base-premium-watch.patch"
 apply packages/apps/Settings       "$P/0035-packages-apps-settings-premium-watch.patch"
+apply frameworks/base              "$P/0036-frameworks-base-systemui-notification-bg-clip.patch"
 
 echo "all patches applied"

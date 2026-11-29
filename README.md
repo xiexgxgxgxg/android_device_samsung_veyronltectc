@@ -40,7 +40,7 @@ to the checkouts before the build.
 * Mechanism: `patches/apply-patches.sh` (apply once per fresh tree, before
   `source build-rom.sh` / `m`); the patches are the only record of these
   changes, the AOSP checkouts themselves are expected to stay pristine.
-* Projects touched by `patches/` (33 patches as of 2026-11-29):
+* Projects touched by `patches/` (36 patches as of 2026-11-30):
   `hardware/interfaces`, `system/netd`, `system/libhidl`,
   `external/wpa_supplicant_8`, `frameworks/opt/telephony`, `vendor/apn`,
   `frameworks/base`, `frameworks/av`, `frameworks/native`, `system/core`,
