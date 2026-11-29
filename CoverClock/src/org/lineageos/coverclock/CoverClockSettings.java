@@ -46,6 +46,7 @@ public class CoverClockSettings extends Activity {
     };
 
     private TextView mCurrentStyle;
+    private TextView mSignatureRow;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -145,23 +146,17 @@ public class CoverClockSettings extends Activity {
                     }
                 });
 
-        addTextEditor(root, R.string.settings_signature_text, PremWatch.signature(this),
-                new OnText() {
-                    @Override
-                    public void onText(String text) {
-                        android.provider.Settings.System.putString(getContentResolver(),
-                                PremWatch.KEY_SIGNATURE, text);
-                    }
-                });
+        mSignatureRow = addValueRow(root, R.string.settings_signature_text,
+                PremWatch.signature(this));
+        mSignatureRow.setOnClickListener(new android.view.View.OnClickListener() {
+            @Override
+            public void onClick(android.view.View v) {
+                showSignatureDialog();
+            }
+        });
 
-        addTextEditor(root, R.string.settings_dual_city,
-                PremWatch.dualCity(this) + "  (" + PremWatch.dualTimeZone(this) + ")",
-                new OnText() {
-                    @Override
-                    public void onText(String text) {
-                        // read-only field, the picker below sets the value
-                    }
-                }, false);
+        addValueRow(root, R.string.settings_dual_city,
+                PremWatch.dualCity(this) + "  (" + PremWatch.dualTimeZone(this) + ")");
         Button city = new Button(this);
         city.setText(R.string.settings_dual_city);
         city.setOnClickListener(new android.view.View.OnClickListener() {
@@ -209,39 +204,54 @@ public class CoverClockSettings extends Activity {
         root.addView(box);
     }
 
-    private interface OnText {
-        void onText(String text);
-    }
-
-    private void addTextEditor(LinearLayout root, int titleRes, String value, OnText callback) {
-        addTextEditor(root, titleRes, value, callback, true);
-    }
-
-    private void addTextEditor(LinearLayout root, int titleRes, String value, OnText callback,
-                               boolean editable) {
+    private TextView addValueRow(LinearLayout root, int titleRes, String value) {
         TextView label = new TextView(this);
         label.setText(titleRes);
         label.setTextColor(0xFFE8E8E8);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        label.setPadding(0, dp(8), 0, 0);
+        label.setPadding(0, dp(10), 0, 0);
         root.addView(label);
 
-        EditText edit = new EditText(this);
-        edit.setText(value);
+        TextView row = new TextView(this);
+        row.setText(value);
+        row.setTextColor(0xFFB9B9B9);
+        row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        row.setPadding(0, dp(2), 0, dp(10));
+        root.addView(row);
+        return row;
+    }
+
+    /** Stock PremiumWatchEditSignature: dialog, 20 characters, save on OK. */
+    private void showSignatureDialog() {
+        final EditText edit = new EditText(this);
+        edit.setText(PremWatch.signature(this));
         edit.setSingleLine(true);
         edit.setTextColor(0xFFE8E8E8);
         edit.setInputType(InputType.TYPE_CLASS_TEXT);
-        edit.setEnabled(editable);
-        edit.setOnFocusChangeListener(new android.view.View.OnFocusChangeListener() {
-            @Override
-            public void onFocusChange(android.view.View v, boolean hasFocus) {
-                if (!hasFocus) {
-                    callback.onText(((EditText) v).getText().toString());
-                }
-            }
-        });
-        root.addView(edit, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        edit.setFilters(new android.text.InputFilter[]{
+                new android.text.InputFilter.LengthFilter(20)});
+        if (edit.getText() != null) {
+            edit.setSelection(edit.getText().length());
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.settings_signature_text)
+                .setView(edit)
+                .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        String text = edit.getText() != null
+                                ? edit.getText().toString().trim() : "";
+                        if (!text.isEmpty()) {
+                            android.provider.Settings.System.putString(getContentResolver(),
+                                    PremWatch.KEY_SIGNATURE, text);
+                            if (mSignatureRow != null) {
+                                mSignatureRow.setText(text);
+                            }
+                        }
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void showCityPicker() {
