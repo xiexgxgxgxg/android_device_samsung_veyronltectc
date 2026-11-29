@@ -25,6 +25,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import org.lineageos.coverclock.util.PremWatch;
+import org.lineageos.coverclock.util.WeatherRepository;
 
 /**
  * 系统设置 → 显示 → 高级动画手表.
@@ -167,6 +168,17 @@ public class CoverClockSettings extends Activity {
         });
         root.addView(city);
 
+        addValueRow(root, R.string.settings_weather_city, WeatherRepository.currentCity(this));
+        Button weatherCity = new Button(this);
+        weatherCity.setText(R.string.settings_weather_city);
+        weatherCity.setOnClickListener(new android.view.View.OnClickListener() {
+            @Override
+            public void onClick(android.view.View v) {
+                showWeatherCityPicker();
+            }
+        });
+        root.addView(weatherCity);
+
         TextView hint = new TextView(this);
         hint.setText(R.string.settings_hint);
         hint.setTextColor(0xFF9A9A9A);
@@ -252,6 +264,28 @@ public class CoverClockSettings extends Activity {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    private void showWeatherCityPicker() {
+        final String[] names = WeatherRepository.cityNames();
+        int checked = 0;
+        for (int i = 0; i < names.length; i++) {
+            if (names[i].equals(WeatherRepository.currentCity(this))) {
+                checked = i;
+                break;
+            }
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(R.string.settings_weather_city);
+        builder.setSingleChoiceItems(names, checked, new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                WeatherRepository.setCity(CoverClockSettings.this, names[which]);
+                dialog.dismiss();
+                recreate();
+            }
+        });
+        builder.show();
     }
 
     private void showCityPicker() {

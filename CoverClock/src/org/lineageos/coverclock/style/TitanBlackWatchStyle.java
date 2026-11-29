@@ -9,6 +9,7 @@ package org.lineageos.coverclock.style;
 import android.animation.Animator;
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Path;
 import android.text.format.DateFormat;
 import android.view.ViewGroup;
@@ -21,6 +22,7 @@ import android.widget.TextView;
 
 import org.lineageos.coverclock.R;
 import org.lineageos.coverclock.util.PremWatch;
+import org.lineageos.coverclock.util.WeatherRepository;
 import org.lineageos.coverclock.widget.FanShapeTextView;
 
 import java.util.Calendar;
@@ -154,10 +156,32 @@ public class TitanBlackWatchStyle extends WatchStyle {
     }
 
     private void displayWeatherInfo() {
-        // The stock ROM gets its forecast from AccuWeather.  Without a weather
-        // provider the stock app shows the same "no weather data" label.
-        weatherInfo.setVisibility(android.view.View.GONE);
-        noWeatherData.setVisibility(android.view.View.VISIBLE);
+        // AccuWeather is gone; WeatherRepository fills the same preference
+        // keys from Open-Meteo, so the layout code stays the stock one.
+        WeatherRepository.refreshIfStale(mContext);
+        if (!WeatherRepository.isUsable(mContext)) {
+            weatherInfo.setVisibility(android.view.View.GONE);
+            noWeatherData.setVisibility(android.view.View.VISIBLE);
+            return;
+        }
+        final SharedPreferences pref = mContext.getSharedPreferences(
+                "com.sec.android.app.premiumwatch.weather_preferences", Context.MODE_PRIVATE);
+        weather.setImageResource(WeatherRepository.iconRes(
+                pref.getInt(WeatherRepository.KEY_ICON, WeatherRepository.ICON_PARTLY_SUNNY)));
+        weatherAfter1.setImageResource(WeatherRepository.iconRes(
+                pref.getInt(WeatherRepository.KEY_TOMORROW_ICON, WeatherRepository.ICON_PARTLY_SUNNY)));
+        weatherAfter2.setImageResource(WeatherRepository.iconRes(
+                pref.getInt(WeatherRepository.KEY_AFTER_ICON, WeatherRepository.ICON_PARTLY_SUNNY)));
+        temperature.setText(String.format(java.util.Locale.US, "%d",
+                (int) pref.getFloat(WeatherRepository.KEY_TEMP, 0f)) + "\u00b0c");
+        temperatureAfter1.setText(String.format(java.util.Locale.US, "%d/%d",
+                (int) pref.getFloat(WeatherRepository.KEY_TOMORROW_MIN, 0f),
+                (int) pref.getFloat(WeatherRepository.KEY_TOMORROW_MAX, 0f)) + "\u00b0c");
+        temperatureAfter2.setText(String.format(java.util.Locale.US, "%d/%d",
+                (int) pref.getFloat(WeatherRepository.KEY_AFTER_MIN, 0f),
+                (int) pref.getFloat(WeatherRepository.KEY_AFTER_MAX, 0f)) + "\u00b0c");
+        weatherInfo.setVisibility(android.view.View.VISIBLE);
+        noWeatherData.setVisibility(android.view.View.GONE);
     }
 
     public void displayFanShapeSignature() {

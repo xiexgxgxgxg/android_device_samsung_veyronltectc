@@ -18,6 +18,7 @@
     <string name="settings_signature">显示签名</string>
     <string name="settings_signature_text">签名文字</string>
     <string name="settings_dual_city">双时钟城市</string>
+    <string name="settings_weather_city">天气城市（钛黑）</string>
     <string name="settings_preview">预览</string>
     <string name="settings_hint">时钟显示 5 秒后自动淡出并息屏；开盖立即退出，左右滑动可退出。</string>
     <string name="settings_auto_lock">合盖时自动锁屏</string>

@@ -17,6 +17,7 @@ import android.os.PowerManager;
 import android.util.Log;
 
 import org.lineageos.coverclock.util.PremWatch;
+import org.lineageos.coverclock.util.WeatherRepository;
 
 /**
  * Always-running service that turns START_WATCH into the watch activity.  The
@@ -26,11 +27,27 @@ import org.lineageos.coverclock.util.PremWatch;
 public class CoverClockService extends Service {
 
     private static final String TAG = "CoverClockService";
+    private static final String ACTION_REFRESH_WEATHER =
+            "org.lineageos.coverclock.REFRESH_WEATHER";
+    private static final long WEATHER_REFRESH_MS = 3L * 60L * 60L * 1000L;
+
     private PowerManager.WakeLock mWakeLock;
+    private final Handler mHandler = new Handler();
+    private final Runnable mWeatherRefresh = new Runnable() {
+        @Override
+        public void run() {
+            WeatherRepository.refreshIfStale(CoverClockService.this);
+            mHandler.postDelayed(this, WEATHER_REFRESH_MS);
+        }
+    };
 
     private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
+            if (ACTION_REFRESH_WEATHER.equals(intent.getAction())) {
+                WeatherRepository.refresh(context);
+                return;
+            }
             if (!CoverClockActivity.ACTION_START_WATCH.equals(intent.getAction())) {
                 return;
             }
@@ -51,7 +68,11 @@ public class CoverClockService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        registerReceiver(mReceiver, new IntentFilter(CoverClockActivity.ACTION_START_WATCH));
+        IntentFilter filter = new IntentFilter(CoverClockActivity.ACTION_START_WATCH);
+        filter.addAction(ACTION_REFRESH_WEATHER);
+        registerReceiver(mReceiver, filter);
+        WeatherRepository.refreshIfStale(this);
+        mHandler.postDelayed(mWeatherRefresh, WEATHER_REFRESH_MS);
         Log.i(TAG, "watching for START_WATCH");
     }
 
@@ -62,6 +83,7 @@ public class CoverClockService extends Service {
 
     @Override
     public void onDestroy() {
+        mHandler.removeCallbacks(mWeatherRefresh);
         unregisterReceiver(mReceiver);
         releaseWakeLock();
         super.onDestroy();
