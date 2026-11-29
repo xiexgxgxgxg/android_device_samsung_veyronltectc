@@ -5,6 +5,7 @@
 package org.lineageos.coverclock;
 
 import android.app.Activity;
+import android.app.KeyguardManager;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
@@ -13,7 +14,9 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.util.Log;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 
@@ -24,7 +27,8 @@ import java.lang.ref.WeakReference;
  *
  * Lifecycle mirrors the stock PremiumWatch activity: shown on top of the
  * keyguard, kept on screen for a few seconds, then the device is put back to
- * sleep (which is what actually "locks" it).
+ * sleep (which is what actually "locks" it).  A swipe dismisses the clock and
+ * returns to the home screen, like the stock cover screen.
  */
 public class CoverClockActivity extends Activity {
 
@@ -40,6 +44,9 @@ public class CoverClockActivity extends Activity {
     private WatchView mWatchView;
     private boolean mDismissing;
     private boolean mSlept;
+
+    private float mDownX;
+    private float mDownY;
 
     private final Runnable mTimeout = new Runnable() {
         @Override
@@ -85,10 +92,50 @@ public class CoverClockActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
 
         mWatchView = new WatchView(this);
+        mWatchView.setStyle(readStyle());
         setContentView(mWatchView);
         mWatchView.playEnter();
 
         sInstance = new WeakReference<>(this);
+    }
+
+    private int readStyle() {
+        try {
+            return Settings.System.getInt(getContentResolver(),
+                    CoverClockSettings.KEY_STYLE, WatchView.STYLE_PEARL_GOLD);
+        } catch (Throwable t) {
+            return WatchView.STYLE_PEARL_GOLD;
+        }
+    }
+
+    private float dp(float value) {
+        return value * getResources().getDisplayMetrics().density;
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                mDownX = event.getX();
+                mDownY = event.getY();
+                mHandler.removeCallbacks(mTimeout);
+                return true;
+            case MotionEvent.ACTION_UP: {
+                final float dx = event.getX() - mDownX;
+                final float dy = event.getY() - mDownY;
+                if (Math.abs(dy) > dp(60) || Math.abs(dx) > dp(90)) {
+                    dismissToHome();
+                } else {
+                    mHandler.postDelayed(mTimeout, SHOW_TIMEOUT_MS);
+                }
+                return true;
+            }
+            case MotionEvent.ACTION_CANCEL:
+                mHandler.postDelayed(mTimeout, SHOW_TIMEOUT_MS);
+                return true;
+            default:
+                return true;
+        }
     }
 
     @Override
@@ -171,6 +218,52 @@ public class CoverClockActivity extends Activity {
                 finishAndRemoveTask();
             }
         });
+    }
+
+    /**
+     * Swipe gesture: leave the clock without sleeping and bring the home
+     * screen forward (dismissing the swipe keyguard when it is not secure).
+     */
+    private void dismissToHome() {
+        if (mDismissing) {
+            return;
+        }
+        mDismissing = true;
+        Log.i(TAG, "dismiss: swipe to home");
+        mHandler.removeCallbacks(mTimeout);
+
+        try {
+            KeyguardManager km = getSystemService(KeyguardManager.class);
+            if (km != null && km.isKeyguardLocked()) {
+                km.requestDismissKeyguard(this, null);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "requestDismissKeyguard failed", t);
+        }
+
+        if (mWatchView == null) {
+            launchHome();
+            finishAndRemoveTask();
+            return;
+        }
+        mWatchView.playExit(new Runnable() {
+            @Override
+            public void run() {
+                launchHome();
+                finishAndRemoveTask();
+            }
+        });
+    }
+
+    private void launchHome() {
+        try {
+            Intent home = new Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(home);
+        } catch (Throwable t) {
+            Log.w(TAG, "launch home failed", t);
+        }
     }
 
     /**
