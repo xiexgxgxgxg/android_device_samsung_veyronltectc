@@ -192,7 +192,11 @@ TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true
 
 # Security patch level
-VENDOR_SECURITY_PATCH := 2019-12-01
+# The vendor blobs come from the stock W2017 firmware W2017KEU1ARG1 (6.0.1,
+# built 2018-07-16); its build.prop declares ro.build.version.security_patch
+# = 2018-06-01.  2019-12-01 was inherited from the S7 (heroqlte) tree this
+# device tree was derived from and does not describe this blob set.
+VENDOR_SECURITY_PATCH := 2018-06-01
 
 # SELinux
 include device/qcom/sepolicy-legacy-um/SEPolicy.mk
