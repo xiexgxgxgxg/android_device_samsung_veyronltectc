@@ -17,5 +17,13 @@
  */
 -->
 <resources>
-    <bool name="def_screen_brightness_automatic_mode">true</bool> <!-- false -->
+    <!-- Default: manual brightness.  Auto-brightness is available in the UI,
+         it is just not enabled on a fresh data partition. -->
+    <bool name="def_screen_brightness_automatic_mode">false</bool>
+
+    <!-- Default screen brightness, from 0 to 255.  The Settings/SystemUI
+         slider works in gamma space (BrightnessUtils), so 75 (linear) is the
+         ~75% slider position for min=10 / max=255:
+         gamma 0.75 -> HLG linear 0.265 -> 10 + 245*0.265 = 75. -->
+    <integer name="def_screen_brightness">75</integer>
 </resources>
