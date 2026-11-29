@@ -25,7 +25,7 @@
      /**
       * Keyguard stuff
       */
-@@ -2277,6 +2288,122 @@
+@@ -2277,6 +2288,139 @@
          filter = new IntentFilter();
          filter.addAction(ACTION_TORCH_OFF);
          context.registerReceiver(torchReceiver, filter);
@@ -106,29 +106,46 @@
 +        } catch (Throwable t) {
 +            Slog.w(TAG, "unable to clear flipfolder.OPEN", t);
 +        }
-+        if (isPremiumWatchAllowed()) {
++        // Only show the watch when the user is looking at the launcher or the
++        // lock screen.  Anywhere else (camera, an app, settings, a dialog, ...)
++        // the lid close must change nothing: no clock, no lock and no sleep --
++        // the current screen simply keeps running on the outer panel.
++        final boolean showWatch = isPremiumWatchAllowed()
++                && (isKeyguardShowingAndNotOccluded() || isHomeActivityOnTop());
++        if (showWatch) {
 +            mContext.sendBroadcastAsUser(new Intent(ACTION_START_WATCH), UserHandle.CURRENT);
 +            lockNow(null);
 +            wakeUp(SystemClock.uptimeMillis(), mAllowTheaterModeWakeFromLidSwitch,
 +                    PowerManager.WAKE_REASON_LID, "android.policy:PREMIUM_WATCH");
 +            return;
 +        }
-+        // Stock still locks the device, just without showing the watch.
++        Slog.i(TAG, "premium watch skipped: foreground is not home/keyguard");
++    }
++
++    /** True when the default launcher activity is the top activity. */
++    private boolean isHomeActivityOnTop() {
 +        try {
-+            final ContentResolver cr = mContext.getContentResolver();
-+            final boolean autoLock =
-+                    Settings.System.getInt(cr, "sub_lcd_auto_lock", 1) == 1;
-+            final boolean camera =
-+                    "1".equals(SystemProperties.get("service.camera.running", "0"));
-+            final TelephonyManager tm =
-+                    mContext.getSystemService(TelephonyManager.class);
-+            final boolean offhook = tm != null && tm.isOffhook();
-+            if (autoLock && mKeyguardDelegate != null && !mKeyguardDelegate.isShowing()
-+                    && (isKeyguardSecure(UserHandle.USER_CURRENT) || (!camera && !offhook))) {
-+                lockNow(null);
++            final ActivityManager am = mContext.getSystemService(ActivityManager.class);
++            if (am == null) {
++                return false;
 +            }
++            final List<ActivityManager.RunningTaskInfo> tasks = am.getRunningTasks(1);
++            if (tasks == null || tasks.isEmpty()) {
++                return false;
++            }
++            final ActivityManager.RunningTaskInfo task = tasks.get(0);
++            if (task == null || task.topActivity == null) {
++                return false;
++            }
++            final Intent home = new Intent(Intent.ACTION_MAIN)
++                    .addCategory(Intent.CATEGORY_HOME);
++            final ResolveInfo ri = mPackageManager.resolveActivity(home,
++                    PackageManager.MATCH_DEFAULT_ONLY);
++            return ri != null && ri.activityInfo != null
++                    && ri.activityInfo.packageName.equals(task.topActivity.getPackageName());
 +        } catch (Throwable t) {
-+            Slog.w(TAG, "premium watch lock failed", t);
++            Slog.w(TAG, "unable to resolve the top activity", t);
++            return false;
 +        }
 +    }
 +
@@ -148,7 +165,7 @@
      }
  
      private void updateKeyAssignments() {
-@@ -4084,8 +4211,12 @@
+@@ -4084,8 +4228,12 @@
          if (lidOpen) {
              wakeUp(SystemClock.uptimeMillis(), mAllowTheaterModeWakeFromLidSwitch,
                      PowerManager.WAKE_REASON_LID, "android.policy:LID");
@@ -163,7 +180,7 @@
          }
      }
  
-@@ -4178,6 +4309,18 @@
+@@ -4178,6 +4326,18 @@
          final int displayId = event.getDisplayId();
          final boolean isInjected = (policyFlags & WindowManagerPolicy.FLAG_INJECTED) != 0;
  
