@@ -17,6 +17,8 @@ import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.os.Handler;
 import android.os.PowerManager;
+import android.os.SystemClock;
+import android.util.Log;
 import android.view.GestureDetector;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -54,6 +56,7 @@ public class CoverClockActivity extends Activity {
     private boolean flipOpen = false;
     private boolean mKeepScreenOn = false;
     private boolean mPreview = false;
+    private long mCreateTime;
     private boolean mIsBroadcastReceiverRegistered = false;
     private int mBatteryStatus = 3;
     private int mBatteryHealth = 2;
@@ -97,6 +100,8 @@ public class CoverClockActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Log.i(TAG, "onCreate");
+        mCreateTime = SystemClock.uptimeMillis();
         firstDisplay = true;
         mPreview = getIntent().getBooleanExtra("preview", false);
 
@@ -107,6 +112,13 @@ public class CoverClockActivity extends Activity {
             @Override
             public void onReceive(Context context, Intent intent) {
                 if (ACTION_FLIP_OPEN.equals(intent.getAction())) {
+                    // A sticky broadcast from a previous "lid opened" is still
+                    // queued in the system when the activity starts after a
+                    // close; it must not dismiss the fresh watch.
+                    if (SystemClock.uptimeMillis() - mCreateTime < 1200L
+                            && intent.getBooleanExtra("flipOpen", false)) {
+                        return;
+                    }
                     flipOpen = intent.getBooleanExtra("flipOpen", false);
                     if (flipOpen) {
                         releaseClock();
@@ -117,7 +129,7 @@ public class CoverClockActivity extends Activity {
         };
         registerReceiver(folderOpenReceiver, new IntentFilter(ACTION_FLIP_OPEN));
 
-        mWatchStyle = WatchStyleManager.getInstance(this).getWatchStyle(PremWatch.style(this));
+        mWatchStyle = WatchStyleManager.getInstance(this).getWatchStyle(this, PremWatch.style(this));
         setWindowParameters();
         mGestureDetector = new GestureDetector(this, mGestureListener);
     }
@@ -219,6 +231,7 @@ public class CoverClockActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        Log.i(TAG, "onResume firstDisplay=" + firstDisplay);
         isOnpause = false;
         if (mWatchStyle != null) {
             mWatchStyle.setClockTick(true);
@@ -245,7 +258,7 @@ public class CoverClockActivity extends Activity {
             firstDisplay = false;
             playInterSound();
             setView();
-            Intent battery = registerReceiver(mBatteryReceiver,
+            Intent battery = getApplicationContext().registerReceiver(mBatteryReceiver,
                     new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
             mIsBroadcastReceiverRegistered = true;
             if (battery != null) {
@@ -263,13 +276,18 @@ public class CoverClockActivity extends Activity {
 
     @Override
     protected void onPause() {
+        Log.i(TAG, "onPause flipOpen=" + flipOpen);
         isOnpause = true;
         super.onPause();
         if (mWatchStyle != null) {
             mWatchStyle.setClockTick(false);
         }
         if (mIsBroadcastReceiverRegistered) {
-            getApplicationContext().unregisterReceiver(mBatteryReceiver);
+            try {
+                getApplicationContext().unregisterReceiver(mBatteryReceiver);
+            } catch (IllegalArgumentException ignored) {
+                // already gone (e.g. a failed process restart)
+            }
             mIsBroadcastReceiverRegistered = false;
         }
         StatusBarManager statusBar = getSystemService(StatusBarManager.class);
@@ -291,6 +309,7 @@ public class CoverClockActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        Log.i(TAG, "onDestroy");
         WakeLock.release();
         mKeepScreenOn = false;
         StatusBarManager statusBar = getSystemService(StatusBarManager.class);

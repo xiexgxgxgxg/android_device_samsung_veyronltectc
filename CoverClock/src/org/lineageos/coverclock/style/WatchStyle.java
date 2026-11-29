@@ -43,7 +43,7 @@ public class WatchStyle {
 
     public WatchStyle(Context context) {
         mContext = context;
-        mActivity = (Activity) context;
+        mActivity = context instanceof Activity ? (Activity) context : null;
         loadTypeFaces();
     }
 
@@ -154,7 +154,14 @@ public class WatchStyle {
 
     public void displayDayDate() {
         Date now = new Date(System.currentTimeMillis());
-        String dayValue = DateFormat.format("EEE", now).toString().toUpperCase(Locale.ENGLISH);
+        // Samsung's zh calendar formatting returns the full weekday name
+        // ("星期日"), AOSP's short form is "周日"; the stock screenshots show
+        // the full name, so use EEEE for Chinese.
+        final boolean chinese = "zh".equals(Locale.getDefault().getLanguage());
+        String dayValue = DateFormat.format(chinese ? "EEEE" : "EEE", now).toString();
+        if (!chinese) {
+            dayValue = dayValue.toUpperCase(Locale.ENGLISH);
+        }
         String dateValue = DateFormat.format("d", now).toString();
         String monthValue = new SimpleDateFormat("MMM", Locale.ENGLISH).format(now);
         if (day != null) {

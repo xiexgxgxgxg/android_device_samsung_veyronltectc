@@ -242,7 +242,9 @@ The patch adds exactly those four pieces to
   vendor camera HAL sets `service.camera.running=1`), not off-hook, setup
   complete, and a lock screen configured (`LockPatternUtils`);
 * `handlePremiumWatchLidClosed()` / `notifyPremiumWatchLidOpen()` — called from
-  `notifyLidSwitchChanged()`;
+  `notifyLidSwitchChanged()`; closing the lid also removes the sticky
+  `flipfolder.OPEN` broadcast, otherwise the freshly started watch would see
+  the stale "lid open" intent and finish immediately;
 * the volume-down peek in `interceptKeyBeforeQueueing()`;
 * a `PAUSE_WATCH` receiver registered in `init()` that calls
   `goToSleep(SystemClock.uptimeMillis(), GO_TO_SLEEP_REASON_LID_SWITCH,
