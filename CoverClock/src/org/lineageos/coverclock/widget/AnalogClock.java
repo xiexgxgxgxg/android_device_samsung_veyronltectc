@@ -7,6 +7,7 @@
 package org.lineageos.coverclock.widget;
 
 import android.content.Context;
+import android.media.AudioManager;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
@@ -90,8 +91,10 @@ public class AnalogClock extends View {
         showDate = a.getBoolean(R.styleable.AnalogClock_showDate, false);
         a.recycle();
 
+        // The tick is on out of the box; it still follows the system sound
+        // policy (silent/vibrate or a muted system stream stay quiet).
         mPlaySound = Settings.System.getInt(context.getContentResolver(),
-                "premium_watch_sound", 0) == 1;
+                "premium_watch_sound", 1) == 1;
         String tz = Settings.System.getString(context.getContentResolver(),
                 "premium_watch_dualclock_timezoneid");
         mDualClockTz = tz != null ? tz : "Europe/London";
@@ -227,7 +230,7 @@ public class AnalogClock extends View {
         mChanged = true;
         if (mSecond != second) {
             invalidate();
-            if (mPlaySound && mTick) {
+            if (mPlaySound && mTick && isSoundAllowed()) {
                 SoundPlayer p = (second % 2 == 0) ? mTickPlayer : mTacPlayer;
                 if (p != null) {
                     p.play();
@@ -241,6 +244,17 @@ public class AnalogClock extends View {
     public void setWatchStyle(int watchStyle) {
         this.mWatchStyle = watchStyle;
         invalidate();
+    }
+
+    private boolean isSoundAllowed() {
+        AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        if (am == null) {
+            return true;
+        }
+        if (am.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) {
+            return false;
+        }
+        return !am.isStreamMute(AudioManager.STREAM_SYSTEM);
     }
 
     public void setTick(boolean tick) {
