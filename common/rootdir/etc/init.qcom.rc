@@ -256,10 +256,6 @@ on post-fs-data
     restorecon_recursive /mnt/vendor/persist
     restorecon_recursive /data/misc/radio
     restorecon_recursive /data/biometrics
-    # TWRP writes /cache and /sdcard/TWRP without SELinux labels; relabel them
-    # so the framework's cache cleanup and MediaProvider can access them.
-    restorecon_recursive /cache
-    restorecon_recursive /data/media/0/TWRP
 
     # 6.0.1 mm-qcamera-daemon binds /data/misc/camera/cam_socket*
     mkdir /data/misc/camera 0770 camera camera
