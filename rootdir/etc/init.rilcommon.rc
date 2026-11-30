@@ -62,10 +62,10 @@ on property:init.svc.netd=restarting
     start recover_radio
 
 # The first boot after a flash can lose the QMUX control connection to a modem
-# SSR (see restart_radio_process.sh); once the framework is up, give the stack
-# a chance to re-open itself before the user notices the phone is out of
-# service.  The script is a no-op when an operator is already registered.
-on property:sys.boot_completed=1
+# SSR (see restart_radio_process.sh).  Start the watcher as early as possible so
+# the stack is reopened before the setup wizard needs the SIM; it is a no-op
+# when no crash happens and an operator is already registered.
+on boot
     start recover_radio
 
 on post-fs-data
