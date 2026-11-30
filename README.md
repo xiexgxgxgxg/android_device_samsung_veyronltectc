@@ -1,6 +1,8 @@
 # LineageOS 18.1 device tree — Samsung W2017 (SM-W2017 / veyronlte CTC)
 
-> **STATUS: 2026-11-18 历史快照 — 当时只有显示/输入可用；相机、传感器、LPM、GNSS/网络定位、SELinux 整改等后续进展以 `W2017_LineageOS18.1_问题清单.md` 为准。**
+> **STATUS: 2026-11-18 历史快照** — 当时只有显示/输入可用；相机、传感器、LPM、
+> GNSS/网络定位、SELinux 整改等后续进展见 `patches/` 里对应的 patch 说明
+> （`patches/README.md`）。
 >
 > The eng build boots to the LineageOS setup wizard on the phone: both panels
 > light up with the correct orientation, the folder hall switches between
@@ -8,9 +10,10 @@
 > RIL/baseband, fingerprint, GNSS, the T9 keypad mapping, the screen-on
 > brightness and an occasional soft reboot are still open.
 >
-> Item-by-item tracking (symptom / root cause / evidence / status / next step)
-> is in `W2017_LineageOS18.1_问题清单.md`; the bring-up log, the environment
-> and the failure analysis are in `W2017_LineageOS18.1_交接文档.md`.
+> Everything that had to change outside this device tree is kept as a patch
+> under `patches/`; `patches/README.md` is the per-patch record (symptom / root
+> cause / evidence / apply command).  This repository deliberately keeps no
+> separate issue list or hand-off document.
 >
 > Boot-critical pieces that came out of that analysis:
 >
@@ -40,11 +43,13 @@ to the checkouts before the build.
 * Mechanism: `patches/apply-patches.sh` (apply once per fresh tree, before
   `source build-rom.sh` / `m`); the patches are the only record of these
   changes, the AOSP checkouts themselves are expected to stay pristine.
-* Projects touched by `patches/` (36 patches as of 2026-11-30):
+* Projects touched by `patches/` (39 patches as of 2026-11-30):
   `hardware/interfaces`, `system/netd`, `system/libhidl`,
   `external/wpa_supplicant_8`, `frameworks/opt/telephony`, `vendor/apn`,
   `frameworks/base`, `frameworks/av`, `frameworks/native`, `system/core`,
-  `hardware/libhardware` and `packages/apps/Gallery2`.
+  `hardware/libhardware`, `packages/apps/Gallery2`,
+  `packages/apps/Settings`, `packages/apps/ThemePicker` and
+  `packages/apps/WallpaperPicker2`.
 * A fresh `repo sync` **without** running the script will either fail to build
   or produce a non-working image (Wi‑Fi/Bluetooth HAL, RIL, camera, audio,
   ringtones, GNSS and the 3.18 capability/`sdcardfs` workarounds all depend on
