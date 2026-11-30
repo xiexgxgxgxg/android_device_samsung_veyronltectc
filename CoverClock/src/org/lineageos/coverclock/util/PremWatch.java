@@ -44,7 +44,7 @@ public final class PremWatch {
     }
 
     public static boolean sound(Context c) {
-        return getInt(c, KEY_SOUND, 0) == 1;
+        return getInt(c, KEY_SOUND, 1) == 1;
     }
 
     public static boolean signatureEnabled(Context c) {
