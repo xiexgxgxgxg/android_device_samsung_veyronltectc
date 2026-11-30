@@ -102,11 +102,12 @@ to the checkouts before the build.
   `boot.img` (with the 3.18.140 kernel and the four veyron DTBs), `dt.img`,
   `recovery.img`.
 * `m bacon` produces `lineage-18.1-*-UNOFFICIAL-veyronltectc.zip`, signed with
-  the test keys.
+  the device keys in `vendor/lineage-priv/keys` (see "Signing keys" below).
 * The tree matches the hardware that was read back from the phone in TWRP:
   partition sizes, 1080x1920 panels, keypad/touch input, BCM4358 Wi-Fi.
-
-Nothing has been booted yet.
+* The ROM boots and runs with SELinux **enforcing**: telephony (LTE data +
+  IMS), Wi-Fi, Bluetooth, sensors, GNSS, fingerprint, audio, the folder/case
+  clock and the premium watch faces all work.  See "SELinux" below.
 
 ## TODO
 
@@ -121,7 +122,7 @@ Nothing has been booted yet.
 - [ ] RIL: Samsung SecRIL 6.0.1 → radio@1.4 / secbridge (hardest part)
 - [ ] Camera: 6.0.1 HAL1 blobs on Pie
 - [ ] Audio, sensors, fingerprint, GPS
-- [ ] SELinux policy (currently permissive)
+- [x] SELinux policy (enforcing, no denials on boot)
 - [ ] Wi-Fi firmware: `bcmdhd_*.bin` and `nvram_net.txt` are not in the blob set
       yet
 - [x] `BUILD_FINGERPRINT` set from the stock ARG1 build.prop
@@ -256,3 +257,53 @@ finishes, at which point the framework calls `goToSleep(...,
 GO_TO_SLEEP_FLAG_NO_DOZE)`.  Lid open finishes immediately; a horizontal swipe
 of more than 200 px finishes; power/enter finish; back is swallowed; volume
 keys change the media volume.
+
+
+## SELinux
+
+The build runs enforcing (`androidboot.selinux=enforcing`).  Everything that
+the boot, the telephony stack and the hardware need was found by booting an
+enforcing image and watching the AVC denials; the rules live in
+`common/sepolicy` (vendor policy), `common/sepolicy_product` (product apps)
+and `common/sepolicy_plat` (rules that need a QCOM-private type), plus the
+small platform patch `patches/0040-sepolicy-w2017-plat.patch`.
+
+Two port-specific details:
+
+* This 3.18 kernel has no ambient capabilities, so the vendor RIL, the Wi-Fi
+  and Bluetooth HALs, netd and hostapd still run as root (see patches
+  0001/0002/0006).  Their SELinux domains therefore need the file and
+  capability rules a normal HAL gets from its uid.
+* The stock Samsung helper binaries (`smdexe`, `ddexe`, `connfwexe`,
+  `sensorhubservice`, `wifiloader`, `display_qservice_stub`) carry no
+  `exec_type` label, and init refuses to start such a service under
+  enforcing.  They are started with an explicit `seclabel u:r:init:s0`, which
+  is exactly where they ran in permissive builds.
+
+The kernel logs AVC denials twice: into Samsung's `sec_avc_log` ring
+(`/proc/avc_msg`) and, with the `audit: print AVC denials...` commit in the
+kernel tree, into the normal kernel log (`logcat -b kernel | grep SECAVC`).
+
+## Signing keys
+
+`vendor/lineage-priv/keys` (not tracked by any repo, never committed) holds
+the device key set: `platform`, `shared`, `media`, `networkstack`, `verity`,
+`releasekey` and the legacy name `testkey` that `keys.conf` still expects.
+`keys.mk` points `PRODUCT_DEFAULT_DEV_CERTIFICATE` at `releasekey`, so:
+
+* system apps are signed with those keys,
+* the OTA zip is signed with `releasekey`,
+* `/system/etc/security/otacerts.zip` contains `releasekey.x509.pem`,
+* `ro.build.tags` is `dev-keys` (not `test-keys`).
+
+The build stays `userdebug` (`ro.debuggable=1`, `ro.adb.secure=0`), which is
+what a port under development wants.  Keep the key set: a later build signed
+with a different key cannot update this one.
+
+To regenerate the key set (this changes the ROM identity):
+
+    cd vendor/lineage-priv/keys
+    for k in releasekey platform shared media networkstack verity testkey; do
+        ../../../development/tools/make_key $k \
+            '/C=CN/ST=Beijing/L=Beijing/O=LineageOS W2017/OU=Android/CN=W2017'
+    done
