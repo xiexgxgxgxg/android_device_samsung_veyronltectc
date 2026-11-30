@@ -5,3 +5,6 @@ userdebug_or_eng(`
 ')
 
 allow rmt_storage sysfs:file { open read };
+
+allow rmt_storage self:capability { dac_override net_raw sys_admin };
+allow rmt_storage default_prop:property_service set;

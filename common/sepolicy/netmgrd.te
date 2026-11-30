@@ -1,1 +1,12 @@
 allow netmgrd sysfs:file { open read };
+
+# netmgrd is a root daemon that shells out to iptables/ndc/tc
+allow netmgrd self:capability dac_override;
+allow netmgrd shell_exec:file { execute execute_no_trans getattr open read };
+allow netmgrd toolbox_exec:file { execute execute_no_trans getattr open read };
+allow netmgrd system_file:file execute_no_trans;
+allow netmgrd net_data_file:dir read;
+allow netmgrd servicemanager:binder call;
+
+allow netmgrd netd_service:service_manager find;
+allow netmgrd dnsresolver_service:service_manager find;

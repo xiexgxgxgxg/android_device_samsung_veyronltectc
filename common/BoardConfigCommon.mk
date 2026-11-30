@@ -51,7 +51,7 @@ TARGET_NO_BOOTLOADER := true
 # Kernel
 BOARD_KERNEL_BASE := 0x80000000
 BOARD_KERNEL_CMDLINE := androidboot.hardware=qcom msm_rtb.filter=0x237 ehci-hcd.park=3 androidboot.bootdevice=624000.ufshc lpm_levels.sleep_disabled=1 rcupdate.rcu_expedited=1 cma=32M@0-0xffffffff loop.max_part=7
-BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive sdlog_period_ms=200
+BOARD_KERNEL_CMDLINE += androidboot.selinux=enforcing sdlog_period_ms=200
 # Debug only
 #BOARD_KERNEL_CMDLINE += console=ttyHSL0,115200n8 ignore_loglevel
 BOARD_KERNEL_IMAGE_NAME := Image.gz
@@ -201,6 +201,9 @@ VENDOR_SECURITY_PATCH := 2018-06-01
 # SELinux
 include device/qcom/sepolicy-legacy-um/SEPolicy.mk
 BOARD_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy
+# Product-partition policy: rules for product apps (Snap) that have to
+# reference public platform types.
+PRODUCT_PRIVATE_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy_product
 SELINUX_IGNORE_NEVERALLOWS := true
 
 # Shims

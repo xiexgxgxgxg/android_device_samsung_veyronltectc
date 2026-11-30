@@ -20,3 +20,4 @@ allow hal_audio_default imei_efs_file:file { getattr open read };
 allow hal_audio_default init:unix_stream_socket connectto;
 
 allow hal_audio_default property_socket:sock_file write;
+allow hal_audio_default efs_file:dir search;

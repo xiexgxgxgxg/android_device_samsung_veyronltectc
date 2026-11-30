@@ -250,6 +250,13 @@ on boot
 
 # msm specific files that need to be created on /data
 on post-fs-data
+    # The persist partition is mounted at /mnt/vendor/persist (and bind mounted
+    # at /persist) but the stock ROM left its inodes labelled mnt_vendor_file;
+    # relabel them now that the vendor sepolicy has the matching file_contexts.
+    restorecon_recursive /mnt/vendor/persist
+    restorecon_recursive /data/misc/radio
+    restorecon_recursive /data/biometrics
+
     # 6.0.1 mm-qcamera-daemon binds /data/misc/camera/cam_socket*
     mkdir /data/misc/camera 0770 camera camera
     mkdir /data/vendor/misc 01771 system system
@@ -1080,6 +1087,10 @@ service sensorhubservice /vendor/bin/sensorhubservice
     class late_start
     user system
     group system input
+    # Stock binary without an exec_type label: init refuses to start it under
+    # SELinux enforcing unless the target domain is explicit.  It ran in the
+    # init domain in permissive builds, keep that behaviour.
+    seclabel u:r:init:s0
 
 # Recycle the 6.0.1 camera stack after a capture session (API 6 daemon leaks an
 # ISP stream per JPEG capture).  The camera wrapper sets this property when a

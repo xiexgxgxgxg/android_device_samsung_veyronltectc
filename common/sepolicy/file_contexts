@@ -16,7 +16,7 @@
 /dev/block/platform/soc/624000\.sdhci/by-name/vendor        u:object_r:system_block_device:s0
 
 # Binaries
-/(vendor|system/vendor)/bin/hw/macloader       u:object_r:macloader_exec:s0
+/(vendor|system/vendor)/bin/macloader          u:object_r:macloader_exec:s0
 /(vendor|system/vendor)/bin/secril_config_svc  u:object_r:secril_config_svc_exec:s0
 /system/bin/lpm                                u:object_r:charger_exec:s0
 
@@ -206,3 +206,18 @@
 /sys/devices/virtual/sec/sec_keypad(/.*)?                       u:object_r:sysfs_sec_keypad:s0
 /sys/devices/virtual/sec/switch(/.*)?                           u:object_r:sysfs_sec_switch:s0
 /sys/devices/virtual/sec/tsp(/.*)?                              u:object_r:sysfs_tsp:s0
+
+# W2017 additions
+/dev/alarm                                   u:object_r:alarm_device:s0
+/dev/knox_kap                                u:object_r:knox_kap_device:s0
+/data/misc/radio(/.*)?                       u:object_r:radio_data_file:s0
+/data/biometrics(/.*)?                       u:object_r:biometrics_data_file:s0
+/data/\.cid\.info                            u:object_r:wifi_config_data_file:s0
+/data/\.wifiver\.info                        u:object_r:wifi_config_data_file:s0
+/mnt/vendor/persist(/.*)?                    u:object_r:persist_file:s0
+/sys/devices/soc/soc:bt_driver/rfkill(/.*)?  --  u:object_r:sysfs_bluetooth_writable:s0
+
+# QTI light HAL binary (stock 6.0.1 blob); without this the file stays
+# vendor_file, init refuses the exec under enforcing and ILight never appears,
+# which stalls LightsService and the whole boot.
+/(vendor|system/vendor)/bin/hw/android\.hardware\.light@2\.0-service\.msm8996   u:object_r:hal_light_default_exec:s0

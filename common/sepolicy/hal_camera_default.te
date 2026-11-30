@@ -8,3 +8,8 @@ allow hal_camera_default sec_camera_prop:property_service set;
 allow hal_camera_default sysfs_camera_writable:dir search;
 allow hal_camera_default sysfs_camera_writable:file { getattr open read };
 allow hal_camera_default sysfs:file { getattr open read write };
+
+# The wrapped 6.0.1 camera HAL module is dlopen()ed from /vendor/lib*/hw
+allow hal_camera_default vendor_file:dir r_dir_perms;
+allow hal_camera_default vendor_file:file rx_file_perms;
+allow hal_camera_default init:binder call;

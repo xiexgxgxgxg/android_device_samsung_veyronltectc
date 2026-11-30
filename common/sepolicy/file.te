@@ -62,3 +62,11 @@ type dsp_file, fs_type, contextmount_type;
 
 # debugfs
 type debugfs_rmt, debugfs_type, fs_type;
+
+# /data files created by Samsung HALs
+type biometrics_data_file, data_file_type, file_type;
+type wifi_config_data_file, data_file_type, file_type;
+
+# devices
+type alarm_device, dev_type;
+type knox_kap_device, dev_type;

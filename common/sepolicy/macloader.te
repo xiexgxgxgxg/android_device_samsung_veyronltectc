@@ -36,3 +36,6 @@ allow macloader sysfs_wifi:dir r_dir_perms;
 allow macloader sysfs_wifi:file rw_file_perms;
 
 get_prop(macloader, sec_cnss_diag_prop)
+
+# macloader reads/writes the WiFi CID/version files in /data
+allow macloader wifi_config_data_file:file create_file_perms;

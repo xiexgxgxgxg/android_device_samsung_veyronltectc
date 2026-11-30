@@ -35,3 +35,33 @@ allow init sysfs:file { open setattr write open };
 allow init sysfs_touchkey:lnk_file read;
 
 allow init emmcblk_device:blk_file { ioctl open read };
+
+# Samsung root services (smdexe, ddexe, display_qservice, sensorhubservice)
+# run in the init domain -- they need their devices and the HIDL service
+# manager.
+allow init smd_device:chr_file { open read write ioctl };
+allow init sysfs_sec_switch:file { open read };
+allow init servicemanager:binder { call transfer };
+allow init system_data_root_file:sock_file write;
+allow init shell_exec:file { execute execute_no_trans };
+allow init sensors_socket:sock_file write;
+allow init sensors:unix_stream_socket connectto;
+allow init sensors_device:chr_file getattr;
+
+# /persist is mounted over a directory that is already labelled persist_file
+allow init persist_file:dir mounton;
+
+# apex and legacy top-level mounts/symlinks
+allow init system_lib_file:file mounton;
+allow init mnt_sdcard_file:lnk_file read;
+allow init firmware_file:filesystem getattr;
+
+allow init sysfs_sec_keypad:file { open write };
+
+# rild is started with seclabel u:r:radio:s0, so init has to be allowed to
+# perform the domain transition.
+allow init radio:process { transition siginh rlimitinh noatsecure };
+
+# Root helper services that run in the init domain register their binder
+# services with servicemanager (sensorhubservice, display.qservice).
+allow init default_android_service:service_manager add;

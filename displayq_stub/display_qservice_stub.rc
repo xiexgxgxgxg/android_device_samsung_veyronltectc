@@ -8,3 +8,4 @@ service display_qservice_stub /vendor/bin/display_qservice_stub
     user system
     group system
     oneshot
+    seclabel u:r:init:s0

@@ -13,6 +13,7 @@ service SMD-daemon /system/bin/smdexe
     class main
     user root
     group system radio inet net_raw
+    seclabel u:r:init:s0
 
 service vendor.atfwd /vendor/bin/ATFWD-daemon
     class late_start
@@ -25,6 +26,7 @@ service start_netmgrd /vendor/bin/sh /system/etc/control_netmgrd.sh start
     group radio
     disabled
     oneshot
+    seclabel u:r:init:s0
 
 service stop_netmgrd /vendor/bin/sh /system/etc/control_netmgrd.sh stop
     class main
@@ -32,6 +34,7 @@ service stop_netmgrd /vendor/bin/sh /system/etc/control_netmgrd.sh stop
     group radio
     disabled
     oneshot
+    seclabel u:r:init:s0
 
 on property:ril.restart.netmgrd=true
     start stop_netmgrd

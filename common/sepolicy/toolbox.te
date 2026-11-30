@@ -1,1 +1,8 @@
 allow toolbox rootfs:dir { open read setattr };
+
+# init execs cat/getevent from vendor scripts (backlight, leds, input)
+allow toolbox init:fifo_file { getattr write };
+allow toolbox sysfs_graphics:dir search;
+allow toolbox sysfs_graphics:file r_file_perms;
+allow toolbox sysfs_leds:dir search;
+allow toolbox input_device:chr_file { open read ioctl };

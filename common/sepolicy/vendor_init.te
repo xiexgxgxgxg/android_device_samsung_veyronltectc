@@ -28,3 +28,10 @@ set_prop(vendor_init, receiver_error_prop)
 set_prop(vendor_init, vendor_iop_prop)
 set_prop(vendor_init, vendor_members_prop)
 set_prop(vendor_init, vold_prop)
+
+# init.rilcommon.rc: the /dev/block/param symlink, and the vendor mkdirs that
+# already exist from the stock ROM.
+allow vendor_init block_device:lnk_file setattr;
+allow vendor_init camera_data_file:dir getattr;
+
+allow vendor_init radio_data_file:dir getattr;

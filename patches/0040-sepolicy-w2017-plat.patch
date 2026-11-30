@@ -1,0 +1,46 @@
+diff --git a/prebuilts/api/30.0/private/storaged.te b/prebuilts/api/30.0/private/storaged.te
+index 68fa04293..d57faa976 100644
+--- a/prebuilts/api/30.0/private/storaged.te
++++ b/prebuilts/api/30.0/private/storaged.te
+@@ -70,3 +70,6 @@ allow storaged dumpstate:fifo_file write;
+ ###
+ neverallow storaged domain:process ptrace;
+ neverallow storaged self:capability_class_set *;
++
++# W2017: storaged reads the UFS card's /sys/.../block/mmcblk0/stat
++allow storaged sysfs:file r_file_perms;
+diff --git a/prebuilts/api/30.0/private/system_suspend.te b/prebuilts/api/30.0/private/system_suspend.te
+index da85f65cd..05eb842d7 100644
+--- a/prebuilts/api/30.0/private/system_suspend.te
++++ b/prebuilts/api/30.0/private/system_suspend.te
+@@ -28,3 +28,7 @@ neverallow {
+     -system_server # configures system_suspend via ISuspendControlService
+     -traceur_app # tracing
+ } system_suspend_control_service:service_manager find;
++
++# W2017: libsuspend/rild exchange binder objects at boot (3.18 vendor RIL)
++allow system_suspend radio:binder transfer;
++allow radio system_suspend:binder call;
+diff --git a/private/storaged.te b/private/storaged.te
+index 68fa04293..d57faa976 100644
+--- a/private/storaged.te
++++ b/private/storaged.te
+@@ -70,3 +70,6 @@ allow storaged dumpstate:fifo_file write;
+ ###
+ neverallow storaged domain:process ptrace;
+ neverallow storaged self:capability_class_set *;
++
++# W2017: storaged reads the UFS card's /sys/.../block/mmcblk0/stat
++allow storaged sysfs:file r_file_perms;
+diff --git a/private/system_suspend.te b/private/system_suspend.te
+index da85f65cd..05eb842d7 100644
+--- a/private/system_suspend.te
++++ b/private/system_suspend.te
+@@ -28,3 +28,7 @@ neverallow {
+     -system_server # configures system_suspend via ISuspendControlService
+     -traceur_app # tracing
+ } system_suspend_control_service:service_manager find;
++
++# W2017: libsuspend/rild exchange binder objects at boot (3.18 vendor RIL)
++allow system_suspend radio:binder transfer;
++allow radio system_suspend:binder call;

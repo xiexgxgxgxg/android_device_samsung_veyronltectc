@@ -17,3 +17,12 @@ allow hal_sensors_default sec_poc_file:dir r_dir_perms;
 
 r_dir_file(hal_sensors_default, efs_file)
 r_dir_file(hal_sensors_default, sec_poc_file)
+
+allow hal_sensors_default sensors_socket:sock_file write;
+allow hal_sensors_default sensors:unix_stream_socket connectto;
+allow hal_sensors_default sensors_device:chr_file getattr;
+
+allow hal_sensors_default persist_file:dir rw_dir_perms;
+allow hal_sensors_default persist_file:file create_file_perms;
+allow hal_sensors_default init:binder call;
+allow hal_sensors_default efs_file:dir search;
