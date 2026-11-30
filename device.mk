@@ -27,7 +27,8 @@ PRODUCT_PACKAGES += \
     init.rilchip.rc \
     init.rilcommon.rc \
     init.vendor.rilchip.rc \
-    init.vendor.rilcommon.rc
+    init.vendor.rilcommon.rc \
+    fix_sale_code.sh
 
 # IPA
 PRODUCT_PACKAGES += \
