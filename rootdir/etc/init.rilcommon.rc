@@ -42,14 +42,6 @@ service dhcpcd_usb0 /system/bin/dhcpcd -ABKL
 on property:ro.radio.noril=yes
     stop ril-daemon
 
-# for recovering at restarting netd
-service recover_radio /vendor/bin/sh /vendor/etc/restart_radio_process.sh
-    class main
-    user root
-    group radio
-    disabled
-    oneshot
-
 on post-fs-data
     # For Samsung members
     mkdir /data/log/err 0775 radio log
@@ -58,15 +50,18 @@ on post-fs-data
     chown radio system /efs/imei/replace_code.dat
     chmod 0664 /efs/imei/replace_code.dat
 
-on property:init.svc.netd=restarting
-    start recover_radio
+# rild is `disabled` in init.vendor.rilchip.rc; attach it to an already stable
+# modem once the framework has finished booting.  This avoids the modem SSR that
+# used to happen ~17 s in (rild sending QMI while UIM/NAS were still coming up)
+# and never kills a live radio HAL under RILJ.
+on property:sys.boot_completed=1
+    start ril-daemon
+    start ril-daemon1
 
-# The first boot after a flash can lose the QMUX control connection to a modem
-# SSR (see restart_radio_process.sh).  Start the watcher as early as possible so
-# the stack is reopened before the setup wizard needs the SIM; it is a no-op
-# when no crash happens and an operator is already registered.
-on boot
-    start recover_radio
+# Fallback in case sys.boot_completed never shows up; `start` is idempotent.
+on property:init.svc.bootanim=stopped
+    start ril-daemon
+    start ril-daemon1
 
 on post-fs-data
     mkdir /efs/imei 0775 root radio

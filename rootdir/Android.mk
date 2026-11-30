@@ -41,13 +41,3 @@ LOCAL_MODULE_CLASS := ETC
 LOCAL_SRC_FILES    := etc/init.vendor.rilcommon.rc
 LOCAL_MODULE_PATH  := $(TARGET_OUT_VENDOR_ETC)/init
 include $(BUILD_PREBUILT)
-
-# Radio recovery helper executed by the recover_radio service; it only needs
-# to be readable because init runs it through /vendor/bin/sh.
-include $(CLEAR_VARS)
-LOCAL_MODULE       := restart_radio_process.sh
-LOCAL_MODULE_TAGS  := optional
-LOCAL_MODULE_CLASS := ETC
-LOCAL_SRC_FILES    := etc/restart_radio_process.sh
-LOCAL_MODULE_PATH  := $(TARGET_OUT_VENDOR_ETC)
-include $(BUILD_PREBUILT)
