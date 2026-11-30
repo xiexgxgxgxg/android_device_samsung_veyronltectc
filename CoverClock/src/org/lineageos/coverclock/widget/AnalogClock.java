@@ -247,6 +247,12 @@ public class AnalogClock extends View {
     }
 
     private boolean isSoundAllowed() {
+        // Re-read the switch every tick so toggling it in Settings takes effect
+        // while the watch is showing, not only after the view is recreated.
+        if (Settings.System.getInt(getContext().getContentResolver(),
+                "premium_watch_sound", 1) != 1) {
+            return false;
+        }
         AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
         if (am == null) {
             return true;
