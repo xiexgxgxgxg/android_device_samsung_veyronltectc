@@ -1,5 +1,23 @@
+diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
+index bf0048facca..5ed07c0e2e4 100644
+--- a/core/res/res/values/config.xml
++++ b/core/res/res/values/config.xml
+@@ -2133,11 +2133,11 @@
+     <!-- Control whether the always on display mode is available. This should only be enabled on
+          devices where the display has been tuned to be power efficient in DOZE and/or DOZE_SUSPEND
+          states. -->
+-    <bool name="config_dozeAlwaysOnDisplayAvailable">false</bool>
++    <bool name="config_dozeAlwaysOnDisplayAvailable">true</bool>
+ 
+     <!-- Control whether the always on display mode is enabled by default. This value will be used
+          during initialization when the setting is still null. -->
+-    <bool name="config_dozeAlwaysOnEnabled">true</bool>
++    <bool name="config_dozeAlwaysOnEnabled">false</bool>
+ 
+     <!-- If AOD can show an ambient version of the wallpaper -->
+     <bool name="config_dozeSupportsAodWallpaper">true</bool>
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index 61a338fdfa8..345fddf0762 100644
+index 61a338fdfa8..123d40ac05b 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
 @@ -155,6 +155,9 @@ import android.os.SystemProperties;
@@ -228,13 +246,16 @@ index 61a338fdfa8..345fddf0762 100644
      }
  
      private void updateKeyAssignments() {
-@@ -4080,12 +4278,17 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -4078,14 +4276,29 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         }
+ 
          mDefaultDisplayPolicy.setLidState(newLidState);
-         applyLidSwitchState();
+-        applyLidSwitchState();
          updateRotation(true);
 +        updateCallAudioRouteForLid(lidOpen);
  
          if (lidOpen) {
++            applyLidSwitchState();
              wakeUp(SystemClock.uptimeMillis(), mAllowTheaterModeWakeFromLidSwitch,
                      PowerManager.WAKE_REASON_LID, "android.policy:LID");
 -        } else if (getLidBehavior() != LID_BEHAVIOR_SLEEP) {
@@ -244,11 +265,21 @@ index 61a338fdfa8..345fddf0762 100644
 +            if (getLidBehavior() != LID_BEHAVIOR_SLEEP) {
 +                mPowerManager.userActivity(SystemClock.uptimeMillis(), false);
 +            }
++            // The stock LID_BEHAVIOR_LOCK/SLEEP path would lock or sleep the
++            // device here, before the premium watch decision, so any app other
++            // than the launcher/keyguard ended up on the lock screen.  Only
++            // apply the lid behavior when the watch is actually going to show;
++            // for other apps the lid close must keep the current screen alive.
++            final boolean premiumWatch = isPremiumWatchAllowed()
++                    && (isKeyguardShowingAndNotOccluded() || isHomeActivityOnTop());
++            if (premiumWatch) {
++                applyLidSwitchState();
++            }
 +            handlePremiumWatchLidClosed();
          }
      }
  
-@@ -4178,6 +4381,18 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -4178,6 +4391,18 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          final int displayId = event.getDisplayId();
          final boolean isInjected = (policyFlags & WindowManagerPolicy.FLAG_INJECTED) != 0;
  
@@ -267,7 +298,7 @@ index 61a338fdfa8..345fddf0762 100644
          // If screen is off then we treat the case where the keyguard is open but hidden
          // the same as if it were open and in front.
          // This will prevent any keys other than the power button from waking the screen
-@@ -5586,6 +5801,17 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -5586,6 +5811,17 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          // LineageHardwareService to be up and running
          mSettingsObserver.observe();
  
