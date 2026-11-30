@@ -4349,6 +4349,17 @@ fun onWfcDisabled(reason: String) {
         val audioRecord = capture.audioRecord
         val minBufferSize = capture.bufferSize
         val prevAudioMode = capture.previousAudioMode
+        // Follow Telecom/PWM's speakerphone state: the 6.0.1 HAL pins PCM
+        // playback to the compress-voip usecase, so the capture mic has to
+        // change with the output route to make the HAL re-apply the path.
+        SipCallAudioRouting.start(
+            logTag = TAG,
+            context = ctxt,
+            audioRecord = audioRecord,
+            callStopped = callStopped,
+            callGeneration = callGeneration,
+            generation = generation
+        )
         // Start with live microphone capture, not early-media playout. AEC3's
         // external-delay counters must not inherit pre-answer render history.
         echoCancellation.start(
@@ -6768,10 +6779,7 @@ fun onWfcDisabled(reason: String) {
                 audioCodec = audioCodec
             )
 
-            if (prevDecodeAudioMode != AudioManager.MODE_IN_COMMUNICATION) {
-                Rlog.d(TAG, "Decode thread forcing MODE_IN_COMMUNICATION before AudioTrack: was=$prevDecodeAudioMode")
-                audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
-            }
+            // Audio mode is owned by Telecom; see SipAudioRecordStarter.
             audioTrack = SipAudioTrackFactory.createVoiceCallTrack(
                 audioCodec = audioCodec
             )

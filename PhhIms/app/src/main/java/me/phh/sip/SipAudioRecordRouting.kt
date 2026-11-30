@@ -18,8 +18,12 @@ object SipAudioRecordRouting {
         // setPreferredDevice overrides HAL source-based routing while keeping
         // VOICE_COMMUNICATION semantics (call-mode output path stays correct).
         val audioManager = context.getSystemService(AudioManager::class.java)
-        val builtinMic = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)
-            .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC }
+        // Match the framework: bottom (main) mic for the earpiece route, back
+        // mic for the loudspeaker route.
+        val builtinMic = SipCallAudioRouting.findBuiltinMic(
+            audioManager = audioManager,
+            back = audioManager.isSpeakerphoneOn
+        )
         if (builtinMic != null) {
             audioRecord.preferredDevice = builtinMic
             Rlog.d(logTag, "AudioRecord preferredDevice set to builtin mic: id=${builtinMic.id} name=${builtinMic.productName}")

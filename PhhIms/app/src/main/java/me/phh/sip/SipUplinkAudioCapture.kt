@@ -54,15 +54,12 @@ object SipUplinkAudioCaptureStarter {
         }
         Rlog.d(logTag, "AudioRecord created with minBufferSize=$minBufferSize, state=${audioRecord.state}")
 
-        val audioManager = SipAudioRecordRouting.pinBuiltinMic(
-            logTag = logTag,
-            context = context,
-            audioRecord = audioRecord
-        )
-
+        // The route and the matching microphone must be set while the call
+        // audio is already in communication mode and before startRecording()
+        // opens the HAL compress-voip input stream.
         val previousAudioMode = SipAudioRecordStarter.startForImsUplink(
             logTag = logTag,
-            audioManager = audioManager,
+            context = context,
             audioRecord = audioRecord,
             encoder = encoder
         ) ?: return null

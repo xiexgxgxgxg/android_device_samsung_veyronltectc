@@ -1,15 +1,18 @@
+diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+index 61a338fdfa8..345fddf0762 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-@@ -155,6 +155,8 @@
+@@ -155,6 +155,9 @@ import android.os.SystemProperties;
  import android.os.Trace;
  import android.os.UEventObserver;
  import android.os.UserHandle;
 +import android.telephony.TelephonyManager;
++import android.telephony.PhoneStateListener;
 +import com.android.internal.widget.LockPatternUtils;
  import android.os.VibrationEffect;
  import android.os.Vibrator;
  import android.provider.DeviceConfig;
-@@ -331,6 +333,15 @@
+@@ -331,6 +334,15 @@ public class PhoneWindowManager implements WindowManagerPolicy {
      private static final String ACTION_TORCH_OFF =
              "com.android.server.policy.PhoneWindowManager.ACTION_TORCH_OFF";
  
@@ -25,7 +28,29 @@
      /**
       * Keyguard stuff
       */
-@@ -2277,6 +2288,147 @@
+@@ -451,6 +463,21 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+     GlobalActions mGlobalActions;
+     Handler mHandler;
+ 
++    /**
++     * Folder body (SM-W2017): the lid drives the in-call earpiece/speaker
++     * route, including the initial route when a call is answered with the
++     * folder already closed.
++     */
++    private final PhoneStateListener mCallAudioPhoneStateListener = new PhoneStateListener() {
++        @Override
++        public void onCallStateChanged(int state, String phoneNumber) {
++            if (state == TelephonyManager.CALL_STATE_OFFHOOK) {
++                updateCallAudioRouteForLid(
++                        mDefaultDisplayPolicy.getLidState() == LID_OPEN);
++            }
++        }
++    };
++
+     // FIXME This state is shared between the input reader and handler thread.
+     // Technically it's broken and buggy but it has been like this for many years
+     // and we have not yet seen any problems.  Someday we'll rewrite this logic
+@@ -2277,6 +2304,177 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          filter = new IntentFilter();
          filter.addAction(ACTION_TORCH_OFF);
          context.registerReceiver(torchReceiver, filter);
@@ -89,6 +114,36 @@
 +        } catch (Throwable t) {
 +            Slog.w(TAG, "premium watch conditions failed", t);
 +            return false;
++        }
++    }
++
++    /**
++     * Folder body: the lid drives the in-call output route, like the stock
++     * Samsung telephony layer.  Telecom remains the route owner; this requests
++     * exactly the state its in-call speaker button would request, so its
++     * CallAudioRouteStateMachine follows through
++     * ACTION_SPEAKERPHONE_STATE_CHANGED.  A connected headset always wins.
++     */
++    private void updateCallAudioRouteForLid(boolean lidOpen) {
++        if (!isFolderTypeDevice()) {
++            return;
++        }
++        try {
++            final TelephonyManager tm = mContext.getSystemService(TelephonyManager.class);
++            if (tm == null || !tm.isOffhook()) {
++                return;
++            }
++            final AudioManager am = mContext.getSystemService(AudioManager.class);
++            if (am == null) {
++                return;
++            }
++            if (am.isBluetoothScoOn() || am.isWiredHeadsetOn()) {
++                return;
++            }
++            am.setSpeakerphoneOn(!lidOpen);
++            Slog.d(TAG, "call audio route from lid: lidOpen=" + lidOpen);
++        } catch (Throwable t) {
++            Slog.w(TAG, "unable to update the call audio route for the lid", t);
 +        }
 +    }
 +
@@ -173,7 +228,12 @@
      }
  
      private void updateKeyAssignments() {
-@@ -4084,8 +4236,12 @@
+@@ -4080,12 +4278,17 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         mDefaultDisplayPolicy.setLidState(newLidState);
+         applyLidSwitchState();
+         updateRotation(true);
++        updateCallAudioRouteForLid(lidOpen);
+ 
          if (lidOpen) {
              wakeUp(SystemClock.uptimeMillis(), mAllowTheaterModeWakeFromLidSwitch,
                      PowerManager.WAKE_REASON_LID, "android.policy:LID");
@@ -188,7 +248,7 @@
          }
      }
  
-@@ -4178,6 +4334,18 @@
+@@ -4178,6 +4381,18 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          final int displayId = event.getDisplayId();
          final boolean isInjected = (policyFlags & WindowManagerPolicy.FLAG_INJECTED) != 0;
  
@@ -207,3 +267,21 @@
          // If screen is off then we treat the case where the keyguard is open but hidden
          // the same as if it were open and in front.
          // This will prevent any keys other than the power button from waking the screen
+@@ -5586,6 +5801,17 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         // LineageHardwareService to be up and running
+         mSettingsObserver.observe();
+ 
++        try {
++            final TelephonyManager telephonyManager =
++                    mContext.getSystemService(TelephonyManager.class);
++            if (telephonyManager != null) {
++                telephonyManager.listen(mCallAudioPhoneStateListener,
++                        PhoneStateListener.LISTEN_CALL_STATE);
++            }
++        } catch (Throwable t) {
++            Slog.w(TAG, "unable to listen for the call state", t);
++        }
++
+         readCameraLensCoverState();
+         updateUiMode();
+         mDefaultDisplayRotation.updateOrientationListener();

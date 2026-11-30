@@ -1790,6 +1790,10 @@
     <path name="spk-mono">
         <ctl name="PRI_MI2S SampleRate" value="KHZ_48" />
         <ctl name="One Stop Mode" value="Mono Left" />
+        <!-- MAX98506 click suppression: ramp on enable/disable and zero-cross
+             detection, so earpiece<->speaker route switches do not pop. -->
+        <ctl name="Speaker Ramp" value="On" />
+        <ctl name="Speaker ZCD" value="On" />
     </path>
 
     <path name="spk-mono-44.1">

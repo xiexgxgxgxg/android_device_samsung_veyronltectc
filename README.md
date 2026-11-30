@@ -210,10 +210,20 @@ layouts (decoded from the stock APK, dp values kept verbatim), the original
 Framework orchestration lives in
 `patches/0034-frameworks-base-premium-watch.patch` (PhoneWindowManager:
 START_WATCH on lid close, PAUSE_WATCH -> goToSleep, sticky
-`com.samsung.flipfolder.OPEN` on lid open, volume-down peek) and the Settings
-entry in `patches/0035-packages-apps-settings-premium-watch.patch`.
+`com.samsung.flipfolder.OPEN` on lid open, volume-down peek, and the in-call
+lid audio route: on lid changes and CALL_STATE_OFFHOOK it requests the same
+speakerphone state as the in-call button) and the Settings entry in
+`patches/0035-packages-apps-settings-premium-watch.patch`.
 `common/configs/com.sec.feature.{folder_type,dual_lcd}.xml` declare the folder
 features the framework checks.
+
+In-call audio: Telecom owns the audio mode and the speakerphone route.
+`PhhIms` must not set `AudioManager.mode` (doing so makes it the
+AudioService mode owner and Telecom's in-call speaker button is ignored);
+it follows `ACTION_SPEAKERPHONE_STATE_CHANGED` and switches the capture
+mic (bottom/back) so the 6.0.1 HAL re-applies its voip output path instead
+of staying pinned to the old device.  See
+`PhhIms/app/src/main/java/me/phh/sip/SipCallAudioRouting.kt`.
 
 Settings keys are the stock ones, so a stock data partition keeps working:
 `premium_watch_switch_onoff`, `premium_watch_style_option`,
