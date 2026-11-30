@@ -11,12 +11,7 @@
 # declares `capabilities`, so rild has to run as root without that line (with
 # it, rild started as uid radio with no capabilities and exited immediately).
 service ril-daemon /vendor/bin/hw/rild -l "/vendor/lib64/libsec-ril.so"
-    # Started explicitly from init.rilcommon.rc once sys.boot_completed is set:
-    # starting with class main (~10 s) makes rild talk QMI to a modem that is
-    # still bringing up UIM/NAS, which crashes the modem once on the first boot
-    # after a flash and leaves qmuxd's control connection in reset.
     class main
-    disabled
     user root
     seclabel u:r:radio:s0
     # The stock 6.0.1 vendor RIL library needs two things A11 no longer ships:
@@ -35,7 +30,6 @@ service ril-daemon /vendor/bin/hw/rild -l "/vendor/lib64/libsec-ril.so"
 # seclabel and the compatibility shim preloaded.
 service ril-daemon1 /vendor/bin/hw/rild -c 2 -l "/vendor/lib64/libsec-ril.so"
     class main
-    disabled
     user root
     seclabel u:r:radio:s0
     setenv LD_PRELOAD /vendor/lib64/libril_compat_shim.so:/vendor/lib64/libprotobuf-cpp-full-2x.so

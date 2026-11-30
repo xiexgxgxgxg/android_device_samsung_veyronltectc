@@ -50,19 +50,6 @@ on post-fs-data
     chown radio system /efs/imei/replace_code.dat
     chmod 0664 /efs/imei/replace_code.dat
 
-# rild is `disabled` in init.vendor.rilchip.rc; attach it to an already stable
-# modem once the framework has finished booting.  This avoids the modem SSR that
-# used to happen ~17 s in (rild sending QMI while UIM/NAS were still coming up)
-# and never kills a live radio HAL under RILJ.
-on property:sys.boot_completed=1
-    start ril-daemon
-    start ril-daemon1
-
-# Fallback in case sys.boot_completed never shows up; `start` is idempotent.
-on property:init.svc.bootanim=stopped
-    start ril-daemon
-    start ril-daemon1
-
 on post-fs-data
     mkdir /efs/imei 0775 root radio
     restorecon -R /efs/imei

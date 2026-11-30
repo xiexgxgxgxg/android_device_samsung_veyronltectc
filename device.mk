@@ -61,7 +61,8 @@ PRODUCT_PACKAGES += \
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/common/configs/privapp-permissions-phhims.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/privapp-permissions-phhims.xml \
-    $(LOCAL_PATH)/common/csc/others.xml:$(TARGET_COPY_OUT_SYSTEM)/csc/others.xml
+    $(LOCAL_PATH)/common/csc/others.xml:$(TARGET_COPY_OUT_SYSTEM)/csc/others.xml \
+    $(LOCAL_PATH)/common/csc/customer.xml:$(TARGET_COPY_OUT_SYSTEM)/csc/customer.xml
 
 # RIL
 PRODUCT_PACKAGES += \
