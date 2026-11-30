@@ -43,7 +43,7 @@ on property:ro.radio.noril=yes
     stop ril-daemon
 
 # for recovering at restarting netd
-service recover_radio /vendor/bin/sh /system/etc/restart_radio_process.sh
+service recover_radio /vendor/bin/sh /vendor/etc/restart_radio_process.sh
     class main
     user root
     group radio
@@ -59,6 +59,13 @@ on post-fs-data
     chmod 0664 /efs/imei/replace_code.dat
 
 on property:init.svc.netd=restarting
+    start recover_radio
+
+# The first boot after a flash can lose the QMUX control connection to a modem
+# SSR (see restart_radio_process.sh); once the framework is up, give the stack
+# a chance to re-open itself before the user notices the phone is out of
+# service.  The script is a no-op when an operator is already registered.
+on property:sys.boot_completed=1
     start recover_radio
 
 on post-fs-data

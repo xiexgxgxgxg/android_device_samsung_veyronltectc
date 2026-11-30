@@ -27,7 +27,8 @@ PRODUCT_PACKAGES += \
     init.rilchip.rc \
     init.rilcommon.rc \
     init.vendor.rilchip.rc \
-    init.vendor.rilcommon.rc
+    init.vendor.rilcommon.rc \
+    restart_radio_process.sh
 
 # IPA
 PRODUCT_PACKAGES += \
