@@ -15,7 +15,7 @@ data class SipRegisteredIdentity(
 }
 
 object SipRegisterSuccessParser {
-    fun parse(response: SipResponse): SipRegisteredIdentity? {
+    fun parse(response: SipResponse, homeRealm: String = ""): SipRegisteredIdentity? {
         val lrParameterRegex = Regex("lr;[^>]*")
         val route =
             (response.headers.getOrDefault("service-route", emptyList()) +
@@ -28,9 +28,20 @@ object SipRegisterSuccessParser {
             ?.flatMap { it.split(",") }
             ?.mapNotNull(::extractAssociatedUri)
             .orEmpty()
-        val mySip = associatedUris.firstOrNull {
+        val sipUris = associatedUris.filter {
             it.startsWith("sip:", ignoreCase = true)
-        } ?: return null
+        }
+        // The P-Associated-URI list can contain a provincial/visited identity
+        // first (for CTC: sip:<msisdn>@jl.ims...), which the P-CSCF rejects as
+        // "Invalid User" in From/P-Preferred-Identity.  Prefer the URI whose
+        // host matches the registration home realm, then fall back to the
+        // first sip: URI.
+        val home = homeRealm.trim().trimStart('@').toLowerCase()
+        val mySip = sipUris.firstOrNull { uri ->
+            home.isNotEmpty() && uri.substringAfter('@').substringBefore(';').toLowerCase() == home
+        } ?: sipUris.firstOrNull { uri ->
+            home.isNotEmpty() && uri.substringAfter('@').substringBefore(';').toLowerCase().endsWith(".$home")
+        } ?: sipUris.firstOrNull() ?: return null
         val myTel = associatedUris.firstOrNull {
             it.startsWith("tel:", ignoreCase = true)
         }?.substringAfter(":")

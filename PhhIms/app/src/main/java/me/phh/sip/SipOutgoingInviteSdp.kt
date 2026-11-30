@@ -16,6 +16,7 @@ private data class OutgoingInviteSdpMediaOffer(
     val dtmfNbTrack: Int,
     val dtmfWbTrack: Int,
     val offerAmrWb: Boolean,
+    val wbOnly: Boolean,
     val allTracks: List<Int>,
     val offerBandwidthAs: Int
 )
@@ -27,12 +28,14 @@ internal object SipOutgoingInviteSdp {
         localHost: String,
         ipType: String,
         amrWbMediaCodecAvailable: Boolean,
+        offerAmrWbOnly: Boolean,
         singtelStockOutgoingCarrier: Boolean,
         preconditionEnabled: Boolean = true
     ): OutgoingInviteSdpOffer {
         val mediaOffer = buildMediaOffer(
             logTag = logTag,
-            amrWbMediaCodecAvailable = amrWbMediaCodecAvailable
+            amrWbMediaCodecAvailable = amrWbMediaCodecAvailable,
+            offerAmrWbOnly = offerAmrWbOnly
         )
         val genericSdp = buildGenericBody(
             rtpSocket = rtpSocket,
@@ -64,17 +67,23 @@ internal object SipOutgoingInviteSdp {
 
     private fun buildMediaOffer(
         logTag: String,
-        amrWbMediaCodecAvailable: Boolean
+        amrWbMediaCodecAvailable: Boolean,
+        offerAmrWbOnly: Boolean
     ): OutgoingInviteSdpMediaOffer {
         val amrNbTrack = 97
         val amrWbTrack = 98
         val dtmfNbTrack = 100
         val dtmfWbTrack = 101
         val offerAmrWb = amrWbMediaCodecAvailable
-        val allTracks = if (offerAmrWb) {
-            listOf(amrWbTrack, amrNbTrack, dtmfWbTrack, dtmfNbTrack)
-        } else {
-            listOf(amrNbTrack, dtmfNbTrack)
+        // Carriers that allow AMR-WB (and where the codec is available) are
+        // offered wideband only: CTC's IMS answers AMR-NB when both AMR-NB and
+        // AMR-WB are offered, but answers AMR-WB when WB is the only speech
+        // codec in the offer.
+        val wbOnly = offerAmrWb && offerAmrWbOnly
+        val allTracks = when {
+            wbOnly -> listOf(amrWbTrack, dtmfWbTrack)
+            offerAmrWb -> listOf(amrWbTrack, amrNbTrack, dtmfWbTrack, dtmfNbTrack)
+            else -> listOf(amrNbTrack, dtmfNbTrack)
         }
         val offerBandwidthAs = if (offerAmrWb) {
             SipAudioCodecNegotiator.sdpBandwidthAsKbps(SipAudioCodecs.AMR_WB)
@@ -93,6 +102,7 @@ internal object SipOutgoingInviteSdp {
             dtmfNbTrack = dtmfNbTrack,
             dtmfWbTrack = dtmfWbTrack,
             offerAmrWb = offerAmrWb,
+            wbOnly = wbOnly,
             allTracks = allTracks,
             offerBandwidthAs = offerBandwidthAs
         )
@@ -111,6 +121,7 @@ internal object SipOutgoingInviteSdp {
         val dtmfNbTrack = mediaOffer.dtmfNbTrack
         val dtmfWbTrack = mediaOffer.dtmfWbTrack
         val offerAmrWb = mediaOffer.offerAmrWb
+        val wbOnly = mediaOffer.wbOnly
         val allTracks = mediaOffer.allTracks
         val offerBandwidthAs = mediaOffer.offerBandwidthAs
 
@@ -138,12 +149,14 @@ internal object SipOutgoingInviteSdp {
                 "a=fmtp:$dtmfWbTrack 0-15"
             )
         }
-        sdpLines += listOf(
-            "a=rtpmap:$amrNbTrack AMR/8000/1",
-            "a=fmtp:$amrNbTrack mode-change-capability=2;octet-align=0;max-red=0",
-            "a=rtpmap:$dtmfNbTrack telephone-event/8000",
-            "a=fmtp:$dtmfNbTrack 0-15"
-        )
+        if (!wbOnly) {
+            sdpLines += listOf(
+                "a=rtpmap:$amrNbTrack AMR/8000/1",
+                "a=fmtp:$amrNbTrack mode-change-capability=2;octet-align=0;max-red=0",
+                "a=rtpmap:$dtmfNbTrack telephone-event/8000",
+                "a=fmtp:$dtmfNbTrack 0-15"
+            )
+        }
         if (preconditionEnabled) {
             sdpLines += listOf(
                 "a=curr:qos local none",

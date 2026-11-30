@@ -11,7 +11,7 @@ import kotlin.concurrent.thread
 internal object SipDownlinkPcmPlayout {
     private const val DOWNLINK_UNDERRUN_CONCEALMENT_FRAMES = 6
     private const val DOWNLINK_STARTUP_CONCEALMENT_PRIME_FRAMES = 4
-    private const val DOWNLINK_STARTUP_REBUFFER_FRAMES = 3
+    private const val DOWNLINK_STARTUP_REBUFFER_FRAMES = 6
     private const val DOWNLINK_STARTUP_REBUFFER_MAX_SILENCE_FRAMES = 4
     private const val DOWNLINK_ADAPTIVE_REBUFFER_FRAMES = 2
     private const val DOWNLINK_ADAPTIVE_REBUFFER_MAX_SILENCE_FRAMES = 4
@@ -60,14 +60,9 @@ internal object SipDownlinkPcmPlayout {
             var adaptiveRebufferPcmSeen = false
             var adaptiveRebufferWaitFrames = 0
             var lastGoodPcmFrame: ByteArray? = null
-            var nextWriteAtMs = SystemClock.elapsedRealtime() + 60L
             Rlog.d(logTag, "Downlink PCM playout started: frameBytes=${buffers.frameBytes} codec=${audioCodec.name}/${audioCodec.sampleRate} gen=$generation")
             try {
                 while (buffers.running.get() && !callStopped.get() && callGeneration.get() == generation) {
-                    val now = SystemClock.elapsedRealtime()
-                    val sleepMs = nextWriteAtMs - now
-                    if (sleepMs > 0L) Thread.sleep(sleepMs.coerceAtMost(40L))
-
                     val queuedBeforePoll = buffers.pcmQueue.size
                     if (startupRebuffering && !startupRebufferPcmSeen && queuedBeforePoll > 0) {
                         startupRebufferPcmSeen = true
@@ -200,7 +195,12 @@ internal object SipDownlinkPcmPlayout {
                         pcm = pcm,
                         generation = generation
                     )
-                    val writeStartedAtMs = SystemClock.elapsedRealtime()
+                    // Blocking write is the pacer: once the AudioTrack buffer
+                    // is full the write blocks until the HAL consumes a frame.
+                    // The previous sleep()+nextWriteAtMs catch-up logic could
+                    // skip a deadline and drain the small track buffer, which
+                    // showed up as thousands of AudioTrack underruns (audible
+                    // as crackle on every call, regardless of codec/mode).
                     val written = audioTrack.write(
                         pcm,
                         0,
@@ -216,14 +216,6 @@ internal object SipDownlinkPcmPlayout {
                                 "written=$written expected=${pcm.size}"
                         )
                     }
-
-                    // Do not replay missed deadlines back-to-back. AEC or
-                    // scheduler stalls can otherwise drain the jitter queue in
-                    // a burst and create artificial underruns on the next pass.
-                    nextWriteAtMs = maxOf(
-                        nextWriteAtMs + 20L,
-                        writeStartedAtMs + 20L
-                    )
                 }
             } catch (_: InterruptedException) {
                 // Normal during call teardown.

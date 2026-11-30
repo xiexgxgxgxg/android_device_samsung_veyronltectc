@@ -14,7 +14,7 @@ object SipAudioTrackFactory {
         val encoding = AudioFormat.ENCODING_PCM_16BIT
         val minBufferSize = AudioTrack.getMinBufferSize(sampleRate, channelMask, encoding)
         val frameBytes = (sampleRate / 50) * 2
-        val bufferSize = maxOf(minBufferSize, frameBytes * 4)
+        val bufferSize = maxOf(minBufferSize, frameBytes * 8)
 
         // USAGE_VOICE_COMMUNICATION instead of the legacy STREAM_VOICE_CALL
         // constructor: the 6.0.1 audio HAL then serves the stream from its
@@ -33,11 +33,13 @@ object SipAudioTrackFactory {
             .setChannelMask(channelMask)
             .build()
 
-        return AudioTrack.Builder()
+        val track = AudioTrack.Builder()
             .setAudioAttributes(attributes)
             .setAudioFormat(format)
             .setBufferSizeInBytes(bufferSize)
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
+
+        return track
     }
 }

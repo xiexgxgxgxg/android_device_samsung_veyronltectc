@@ -3313,7 +3313,7 @@ fun onWfcDisabled(reason: String) {
         releaseRegisterRefreshRetryWakeLock("REGISTER refresh succeeded")
         mainSipFlowRecoveredSinceRegistration.set(false)
 
-        val registeredIdentity = SipRegisterSuccessParser.parse(response)
+        val registeredIdentity = SipRegisterSuccessParser.parse(response, realm)
         if (registeredIdentity == null) {
             Rlog.w(
                 TAG,
@@ -3325,6 +3325,7 @@ fun onWfcDisabled(reason: String) {
         }
         mySip = registeredIdentity.mySip
         myTel = registeredIdentity.myTel
+        Rlog.d(TAG, "REGISTER identity: mySip=$mySip myTel=$myTel")
         commonHeaders += registeredIdentity.commonHeaders()
 
         if (!carrierSettings.subscribeRegEvent) {
@@ -5480,6 +5481,7 @@ fun onWfcDisabled(reason: String) {
             localHost = "${socket.gLocalAddr().hostAddress}",
             ipType = if (localAddr is Inet6Address) "IP6" else "IP4",
             amrWbMediaCodecAvailable = carrierAmrWbMediaCodecAvailable,
+            offerAmrWbOnly = carrierAmrWbMediaCodecAvailable,
             singtelStockOutgoingCarrier = useSingTelStockOutgoingPolicy(),
             preconditionEnabled = carrierSettings.preconditionEnabled(
                 imsRegistrationTech

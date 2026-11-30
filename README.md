@@ -225,6 +225,23 @@ mic (bottom/back) so the 6.0.1 HAL re-applies its voip output path instead
 of staying pinned to the old device.  See
 `PhhIms/app/src/main/java/me/phh/sip/SipCallAudioRouting.kt`.
 
+The IMS downlink is decoded to 16 kHz PCM in `PhhIms`.  Its playout must
+pace itself with `AudioTrack.WRITE_BLOCKING`: an extra sleep/catch-up loop
+drained the small track buffer and produced thousands of AudioTrack
+underruns per call (`dumpsys media.audio_flinger`), audible as constant
+crackle.  The track now uses a 160 ms buffer, a 16-frame (320 ms) jitter
+queue and a 6-frame startup rebuffer; the concealment path stays for real
+network gaps.  Speaker playback also uses the W2017 protected-speaker ACDB
+(`SND_DEVICE_OUT_SPEAKER` -> `acdb_id=124`) instead of the generic 15.
+
+AMR-WB: CTC's IMS answers AMR-NB when the offer contains both AMR-NB and
+AMR-WB, but answers AMR-WB when AMR-WB is the only speech codec.  For
+carriers whose policy allows AMR-WB and where the platform codec exists,
+`SipOutgoingInviteSdp` offers wideband only.  The REGISTER
+`P-Associated-URI` is resolved against the home realm: the provincial
+`jl.ims...` URI listed first is rejected by the P-CSCF as "Invalid User"
+(403), while the home `ims.mnc...` URI is accepted.
+
 Settings keys are the stock ones, so a stock data partition keeps working:
 `premium_watch_switch_onoff`, `premium_watch_style_option`,
 `sub_lcd_auto_lock`, `premium_watch_sound`,
