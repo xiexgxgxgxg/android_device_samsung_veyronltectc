@@ -733,11 +733,12 @@
          Software implementation will be used if config_hardware_auto_brightness_available is not set -->
     <bool name="config_automatic_brightness_available">true</bool>
 
-    <!-- Whether the always on display mode is available. -->
-    <bool name="config_dozeAlwaysOnDisplayAvailable">true</bool>
-
-    <!-- Disable AOD by default -->
-    <bool name="config_dozeAlwaysOnEnabled">true</bool>
+    <!-- Always-on display is disabled on this build: the panel is a single
+         AMOLED driven through the stock 6.0.1 display HAL and keeping it on
+         costs battery for no benefit.  Keep the code off entirely so neither
+         the setting nor the doze AlwaysOn path can turn it back on. -->
+    <bool name="config_dozeAlwaysOnDisplayAvailable">false</bool>
+    <bool name="config_dozeAlwaysOnEnabled">false</bool>
 
     <!-- If true, the display will be shifted around in ambient mode. -->
     <bool name="config_enableBurnInProtection">true</bool>
