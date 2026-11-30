@@ -43,6 +43,15 @@ on property:ro.radio.noril=yes
     stop ril-daemon
 
 on post-fs-data
+    # libsec-ril reads the board boot params (the sales code and carrier id) via
+    # /dev/block/param, which the stock ROM creates from prepare_param.sh.  The
+    # link was missing here, so "read boot param" failed and the modem was fed an
+    # invalid sale code, fatally crashing in PRE_CONFIG on the first boot after
+    # a flash.  Create it before rild starts.
+    symlink /dev/block/bootdevice/by-name/param /dev/block/param
+    chown system system /dev/block/bootdevice/by-name/param
+    chmod 0660 /dev/block/bootdevice/by-name/param
+
     # For Samsung members
     mkdir /data/log/err 0775 radio log
     chown radio log /data/log/err
