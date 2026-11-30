@@ -13,6 +13,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.UserManager;
 import android.os.PowerManager;
 import android.util.Log;
 
@@ -68,6 +69,16 @@ public class CoverClockService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+
+        // Started at boot, before the user is unlocked: credential-encrypted
+        // SharedPreferences throw until then, which used to crash this service
+        // in a loop and abort the first boot.  The boot/lock broadcasts start
+        // us again once storage is available.
+        UserManager um = getSystemService(UserManager.class);
+        if (um != null && !um.isUserUnlocked()) {
+            stopSelf();
+            return;
+        }
         IntentFilter filter = new IntentFilter(CoverClockActivity.ACTION_START_WATCH);
         filter.addAction(ACTION_REFRESH_WEATHER);
         registerReceiver(mReceiver, filter);
