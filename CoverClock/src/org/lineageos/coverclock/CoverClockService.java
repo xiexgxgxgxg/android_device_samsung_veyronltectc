@@ -33,6 +33,9 @@ public class CoverClockService extends Service {
     private static final long WEATHER_REFRESH_MS = 3L * 60L * 60L * 1000L;
 
     private PowerManager.WakeLock mWakeLock;
+    private boolean mReceiverRegistered;
+    private boolean mUnlockReceiverRegistered;
+    private boolean mSetupDone;
     private final Handler mHandler = new Handler();
     private final Runnable mWeatherRefresh = new Runnable() {
         @Override
@@ -66,22 +69,47 @@ public class CoverClockService extends Service {
         }
     };
 
+    // Started at boot (persistent app) before the user is unlocked: the
+    // credential-encrypted storage is not readable yet.  Wait for the unlock
+    // instead of stopping, because nothing would start the service again and
+    // the cover clock would stay dead until the next app launch.
+    private final BroadcastReceiver mUnlockReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (!Intent.ACTION_USER_UNLOCKED.equals(intent.getAction())) {
+                return;
+            }
+            if (mUnlockReceiverRegistered) {
+                unregisterReceiver(mUnlockReceiver);
+                mUnlockReceiverRegistered = false;
+            }
+            setup();
+        }
+    };
+
     @Override
     public void onCreate() {
         super.onCreate();
 
-        // Started at boot, before the user is unlocked: credential-encrypted
-        // SharedPreferences throw until then, which used to crash this service
-        // in a loop and abort the first boot.  The boot/lock broadcasts start
-        // us again once storage is available.
         UserManager um = getSystemService(UserManager.class);
         if (um != null && !um.isUserUnlocked()) {
-            stopSelf();
+            registerReceiver(mUnlockReceiver, new IntentFilter(Intent.ACTION_USER_UNLOCKED));
+            mUnlockReceiverRegistered = true;
+            Log.i(TAG, "waiting for user unlock before touching CE storage");
             return;
         }
+        setup();
+    }
+
+    private void setup() {
+        if (mSetupDone) {
+            return;
+        }
+        mSetupDone = true;
         IntentFilter filter = new IntentFilter(CoverClockActivity.ACTION_START_WATCH);
         filter.addAction(ACTION_REFRESH_WEATHER);
         registerReceiver(mReceiver, filter);
+        mReceiverRegistered = true;
         WeatherRepository.refreshIfStale(this);
         mHandler.postDelayed(mWeatherRefresh, WEATHER_REFRESH_MS);
         Log.i(TAG, "watching for START_WATCH");
@@ -95,7 +123,18 @@ public class CoverClockService extends Service {
     @Override
     public void onDestroy() {
         mHandler.removeCallbacks(mWeatherRefresh);
-        unregisterReceiver(mReceiver);
+        // Only unregister receivers that were really registered: an
+        // unconditional unregister throws IllegalArgumentException, which used
+        // to crash this service in a loop and made the framework's RescueParty
+        // reboot into recovery.
+        if (mUnlockReceiverRegistered) {
+            unregisterReceiver(mUnlockReceiver);
+            mUnlockReceiverRegistered = false;
+        }
+        if (mReceiverRegistered) {
+            unregisterReceiver(mReceiver);
+            mReceiverRegistered = false;
+        }
         releaseWakeLock();
         super.onDestroy();
     }
