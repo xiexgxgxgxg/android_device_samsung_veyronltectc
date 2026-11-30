@@ -13,3 +13,12 @@ allow hal_camera_default sysfs:file { getattr open read write };
 allow hal_camera_default vendor_file:dir r_dir_perms;
 allow hal_camera_default vendor_file:file rx_file_perms;
 allow hal_camera_default init:binder call;
+
+# The wrapped 6.0.1 HAL is a 32-bit library in /system/lib/hw and the provider
+# preloads the ABI shims from /vendor/lib; give the provider the whole linker
+# path (reading, mapping and executing).
+allow hal_camera_default system_lib_file:dir r_dir_perms;
+allow hal_camera_default system_lib_file:file rx_file_perms;
+allow hal_camera_default system_file:dir r_dir_perms;
+allow hal_camera_default system_file:file rx_file_perms;
+allow hal_camera_default vendor_file:file rx_file_perms;

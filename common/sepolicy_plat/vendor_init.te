@@ -1,0 +1,4 @@
+# The QCOM "private" policy (BOARD_PLAT_PRIVATE_SEPOLICY_DIR) owns
+# vendor_seemp_data_file; vendor_init needs to stat /data/misc/seemp when the
+# vendor rc files mkdir/chown it.
+allow vendor_init vendor_seemp_data_file:dir getattr;

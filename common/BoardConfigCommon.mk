@@ -201,6 +201,9 @@ VENDOR_SECURITY_PATCH := 2018-06-01
 # SELinux
 include device/qcom/sepolicy-legacy-um/SEPolicy.mk
 BOARD_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy
+# Platform (system_ext) policy: rules that need both a public platform type
+# and one owned by the QCOM private policy.
+BOARD_PLAT_PRIVATE_SEPOLICY_DIR += $(COMMON_PATH)/sepolicy_plat
 # Product-partition policy: rules for product apps (Snap) that have to
 # reference public platform types.
 PRODUCT_PRIVATE_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy_product

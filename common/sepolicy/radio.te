@@ -44,3 +44,4 @@ allow radio hidl_base_hwservice:hwservice_manager add;
 allow radio system_suspend_hwservice:hwservice_manager find;
 
 allow radio efs_file:dir search;
+allow radio proc_qtaguid_stat:file r_file_perms;
