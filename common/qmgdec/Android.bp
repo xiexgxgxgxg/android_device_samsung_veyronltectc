@@ -1,0 +1,5 @@
+cc_binary {
+    name: "qmgdec",
+    srcs: ["qmgdec.c"],
+    cflags: ["-Wno-unused-parameter", "-Wno-unused-variable"],
+}
