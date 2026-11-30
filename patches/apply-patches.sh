@@ -53,5 +53,9 @@ apply hardware/libhardware         "$P/0033-hardware-libhardware-dlopen-not-spha
 apply frameworks/base              "$P/0034-frameworks-base-premium-watch.patch"
 apply packages/apps/Settings       "$P/0035-packages-apps-settings-premium-watch.patch"
 apply frameworks/base              "$P/0036-frameworks-base-systemui-notification-bg-clip.patch"
+apply frameworks/base              "$P/0037-frameworks-base-surfaceview-bounded-clear.patch"
+apply packages/apps/ThemePicker    "$P/0038-packages-apps-themepicker-preview-background-clip.patch"
+apply packages/apps/WallpaperPicker2 \
+                                   "$P/0039-packages-apps-wallpaperpicker2-preview-background-clip.patch"
 
 echo "all patches applied"

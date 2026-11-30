@@ -311,3 +311,78 @@ GPU bound already).
 
 Apply:
     (cd frameworks/base && git apply ../../device/samsung/veyronltectc/patches/0036-frameworks-base-systemui-notification-bg-clip.patch)
+
+## 0037-frameworks-base-surfaceview-bounded-clear.patch (2026-11-30)
+
+`frameworks/base`: `SurfaceView.clearSurfaceViewPort()` punched the hole for the
+surface with `Canvas.drawColor(0, PorterDuff.Mode.CLEAR)` when the surface had
+no corner radius.  On this HWUI that call is **not limited by the canvas clip**:
+it clears the content of the whole window instead of just the surface view's
+rectangle.  In a translucent window (ThemePicker, `windowBackground` =
+`@android:color/transparent`) the cleared region has nothing behind it and shows
+up as a black page (Settings -> Display -> Styles and wallpapers).
+
+Fix: always draw the hole with an explicit round rect (`mTmpRect` from the
+canvas clip, intersected with the clip bounds) using a `BlendMode.CLEAR` paint.
+The radius is clamped to at least 1px: a zero-radius round rect is optimized
+back to a plain rect/clear, which on this HWUI is exactly the broken
+`drawColor(CLEAR)` path again.  A sub-pixel radius keeps the clear bounded.
+
+Evidence (measured on the device, patches 0037+0038+0039):
+* with only the framework patch applied to an unmodified ThemePicker the black
+  page disappears (the remaining white was the placeholder drawable, see 0038 /
+  0039); a log in `clearSurfaceViewPort()` showed `clip = Rect(0, 0 - 358, 637)`
+  and `mCornerRadius = 0`;
+* the first version of this patch used radius 0 and did not help — the
+  round-rect degenerates to the old clear path;
+* a `PixelCopy` of the ThemePicker window showed `alpha = 0` in the black area
+  (the window buffer was cleared, it was not painted black), while the toolbar
+  and the bottom navigation had `alpha = 255`.
+
+Apply:
+    (cd frameworks/base && git apply ../../device/samsung/veyronltectc/patches/0037-frameworks-base-surfaceview-bounded-clear.patch)
+
+## 0038-packages-apps-themepicker-preview-background-clip.patch (2026-11-30)
+
+`packages/apps/ThemePicker`: two problems keep the wallpaper preview cards from
+painting their background correctly on this HWUI.
+
+1. The card's placeholder `ImageView` (`@color/primary_color` / for the clock
+   card `@color/clockface_preview_background`) has its drawable rasterized
+   outside of the view bounds, so it paints the whole page (white for the
+   wallpaper cards, black for the clock card).  Use the new
+   `com.android.wallpaper.widget.PreviewImageView` (patch 0039) which draws
+   through a view-bounded `Canvas.saveLayer`, the same workaround as the
+   notification background in 0036.
+2. The preview `SurfaceView` must stay on the bounded hole-punch path; give it
+   the card corner radius (clamped to a safe 1px minimum) in
+   `WallpaperPreviewer.updatePreviewCardRadius()` via
+   `SurfaceViewUtils.applyPreviewCornerRadius()`.
+
+Changed: `res/layout/{theme,grid,clock}_preview_card.xml`,
+`src/com/android/customization/picker/WallpaperPreviewer.java`.
+
+Apply:
+    (cd packages/apps/ThemePicker && git apply ../../device/samsung/veyronltectc/patches/0038-packages-apps-themepicker-preview-background-clip.patch)
+
+## 0039-packages-apps-wallpaperpicker2-preview-background-clip.patch (2026-11-30)
+
+`packages/apps/WallpaperPicker2` (built into ThemePicker as a static library):
+
+* new `src/com/android/wallpaper/widget/PreviewImageView.java`: an `ImageView`
+  whose `draw()` runs inside `canvas.saveLayer(0, 0, width, height, null)` so
+  the placeholder drawable cannot escape the view (see 0036 / 0038);
+* `res/layout/wallpaper_preview_card.xml` uses that view;
+* new `SurfaceViewUtils.applyPreviewCornerRadius()` clamps the preview surface
+  corner radius to a 1px minimum (radius 0 falls back to the leaky
+  `drawColor(CLEAR)` path, see 0037);
+* `WallpaperSurfaceCallback` and `CategoryFragment` apply it to the wallpaper
+  surface views (wallpaper tab, individual wallpaper preview, full previews).
+
+Verified together with 0037/0038 on the device: all four tabs (styles /
+wallpapers / grid / clock), the full-screen preview, the individual wallpaper
+preview page, screen off/on and repeated tab switching keep a `#f5f5f5`
+background; no `com.android.wallpaper` crash.
+
+Apply:
+    (cd packages/apps/WallpaperPicker2 && git apply ../../device/samsung/veyronltectc/patches/0039-packages-apps-wallpaperpicker2-preview-background-clip.patch)

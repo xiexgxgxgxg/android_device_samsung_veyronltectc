@@ -1,0 +1,39 @@
+diff --git a/core/java/android/view/SurfaceView.java b/core/java/android/view/SurfaceView.java
+index f937bc9e84a..772b7832e38 100644
+--- a/core/java/android/view/SurfaceView.java
++++ b/core/java/android/view/SurfaceView.java
+@@ -654,16 +654,25 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
+     }
+ 
+     private void clearSurfaceViewPort(Canvas canvas) {
+-        if (mCornerRadius > 0f) {
+-            canvas.getClipBounds(mTmpRect);
+-            if (mClipSurfaceToBounds && mClipBounds != null) {
+-                mTmpRect.intersect(mClipBounds);
+-            }
+-            canvas.drawRoundRect(mTmpRect.left, mTmpRect.top, mTmpRect.right, mTmpRect.bottom,
+-                    mCornerRadius, mCornerRadius, mRoundedViewportPaint);
+-        } else {
+-            canvas.drawColor(0, PorterDuff.Mode.CLEAR);
++        // Draw the hole with an explicit rect/round-rect instead of Canvas.drawColor(CLEAR).
++        // On some HWUI implementations drawColor() is not limited to the canvas clip, which
++        // clears the content of the whole window (observed on veyronltectc, where it made
++        // translucent windows such as ThemePicker show a black content area).
++        canvas.getClipBounds(mTmpRect);
++        if (mClipSurfaceToBounds && mClipBounds != null) {
++            mTmpRect.intersect(mClipBounds);
++        }
++        if (mRoundedViewportPaint == null) {
++            mRoundedViewportPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++            mRoundedViewportPaint.setBlendMode(BlendMode.CLEAR);
++            mRoundedViewportPaint.setColor(0);
+         }
++        // A zero-radius round rect is optimized back to a plain rect/clear, which on this
++        // HWUI bypasses the canvas clip and clears the whole window; keep a sub-pixel radius
++        // so the clear stays bounded.
++        final float radius = Math.max(mCornerRadius, 1f);
++        canvas.drawRoundRect(mTmpRect.left, mTmpRect.top, mTmpRect.right, mTmpRect.bottom,
++                radius, radius, mRoundedViewportPaint);
+     }
+ 
+     /**
