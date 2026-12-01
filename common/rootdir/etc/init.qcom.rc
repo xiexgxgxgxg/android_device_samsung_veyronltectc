@@ -271,6 +271,14 @@ on post-fs-data
     mkdir /data/misc/camera 0770 camera camera
     restorecon_recursive /data/misc/camera
     mkdir /data/vendor/misc 01771 system system
+    # macloader needs to write the WiFi chip-type/version files in the root of
+    # /data, and AOSP neverallows any vendor domain from adding entries there.
+    # Pre-create them here (this block runs as vendor_init, which is exempt) so
+    # macloader only ever opens an existing file.
+    write /data/.cid.info ""
+    write /data/.wifiver.info ""
+    chown root root /data/.cid.info
+    chown root root /data/.wifiver.info
 
     # Create directory used for dump collection
     mkdir /data/vendor/ssrdump 0770 root system
@@ -1081,6 +1089,9 @@ service sdmlogsd /system/bin/logcat -b all -v threadtime -f /mnt/sdcard/sdmlog.t
 # provider registers.  It is not started from a class: it must not run before
 # the kernel camera subdevices have been registered, so the boot_completed
 # action below starts it; the provider waits for it to report cameras.
+on property:sys.boot_completed=1
+    setprop persist.camera.global.debug 1
+
 service mm-qcamera-daemon /vendor/bin/mm-qcamera-daemon
     class hal
     disabled

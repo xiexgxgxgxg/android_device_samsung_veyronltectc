@@ -4,4 +4,4 @@ allow crash_dump {
     hwservicemanager_prop
     media_variant_prop
     resourcecache_data_file
-}:file { getattr open read } ;
+}:file { getattr open read map } ;

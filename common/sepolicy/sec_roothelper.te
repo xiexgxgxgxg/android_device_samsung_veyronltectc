@@ -13,13 +13,18 @@ type display_qservice_service, service_manager_type;
 type sensorhubservice_service, service_manager_type;
 
 type sec_roothelper, domain;
-type sec_roothelper_exec, exec_type, file_type;
+# /system/bin/{smdexe,ddexe,connfwexe}
+type sec_roothelper_exec, exec_type, file_type, system_file_type;
+# /vendor/bin/{sensorhubservice,display_qservice_stub}
+type sec_roothelper_vendor_exec, exec_type, file_type, vendor_file_type;
 
 init_daemon_domain(sec_roothelper)
+domain_auto_trans(init, sec_roothelper_vendor_exec, sec_roothelper)
 
 # Devices and kernel nodes the stock helpers touch.
 allow sec_roothelper smd_device:chr_file { open read write ioctl };
-allow sec_roothelper sysfs_sec_switch:file { getattr open read };
+allow sec_roothelper diag_device:chr_file { open read write ioctl };
+allow sec_roothelper sysfs_sec_switch:file { getattr open read map };
 allow sec_roothelper sysfs_sec_keypad:file { getattr open write };
 allow sec_roothelper sensors_device:chr_file getattr;
 allow sec_roothelper sensors_socket:sock_file write;
@@ -39,3 +44,16 @@ allow sec_roothelper sensorhubservice_service:service_manager add;
 # The camera stack and the sensors HAL call into display_qservice_stub /
 # sensorhubservice over binder.
 allow { cameraserver hal_camera_default hal_sensors_default sensors system_server hwservicemanager } sec_roothelper:binder call;
+
+
+# The stock helpers drop privileges and write to /data as root.
+allow sec_roothelper self:capability { dac_override dac_read_search setuid setgid fowner chown };
+allow sec_roothelper efs_file:dir search;
+allow sec_roothelper sysfs_sec_switch:dir search;
+
+# Kernel nodes and sockets used by the RIL side helpers.
+allow sec_roothelper self:socket create;
+allow sec_roothelper kernel:system module_request;
+allow sec_roothelper app_efs_file:dir search;
+allow sec_roothelper system_data_file:sock_file { create getattr setattr write };
+allow sec_roothelper app_efs_file:file { getattr open read write };

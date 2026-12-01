@@ -40,3 +40,5 @@ vendor.bluetooth_fw_ver                u:object_r:vendor_bluetooth_prop:s0
 vendor.npu.usr_drv.log_mask            u:object_r:sec_camera_prop:s0
 vendor.sys.qseecomd.                   u:object_r:vendor_qseecomd_prop:s0
 vendor.tzts_daemon                     u:object_r:vendor_tztsdaemon_prop:s0
+storage.efs_sync.                     u:object_r:rmt_storage_prop:s0
+persist.ril.                           u:object_r:system_radio_prop:s0

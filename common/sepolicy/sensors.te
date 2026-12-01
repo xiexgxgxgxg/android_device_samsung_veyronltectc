@@ -8,3 +8,6 @@ allow sensors sysfs:file { open read };
 allow sensors persist_file:dir search;
 allow sensors mnt_vendor_file:dir search;
 allow sensors efs_file:dir search;
+
+allow sensors self:capability { dac_override dac_read_search };
+allow sensors diag_device:chr_file { getattr open read write ioctl };

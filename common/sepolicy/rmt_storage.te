@@ -7,3 +7,8 @@ userdebug_or_eng(`
 allow rmt_storage sysfs:file { open read };
 
 allow rmt_storage self:capability { net_raw sys_admin };
+
+allow rmt_storage self:capability { dac_override dac_read_search net_raw sys_admin };
+allow rmt_storage self:capability dac_override;
+set_prop(rmt_storage, rmt_storage_prop)
+allow rmt_storage debugfs_rmt:file { getattr open read write };

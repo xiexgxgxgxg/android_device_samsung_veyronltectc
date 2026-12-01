@@ -2,3 +2,6 @@
 # vendor_seemp_data_file; vendor_init needs to stat /data/misc/seemp when the
 # vendor rc files mkdir/chown it.
 allow vendor_init vendor_seemp_data_file:dir getattr;
+
+allow vendor_init vendor_seemp_data_file:dir { create search getattr open read setattr write add_name };
+allow vendor_init proc_security:file write;

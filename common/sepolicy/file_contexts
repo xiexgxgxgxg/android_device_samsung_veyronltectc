@@ -226,5 +226,6 @@
 /system/bin/smdexe                   u:object_r:sec_roothelper_exec:s0
 /system/bin/ddexe                    u:object_r:sec_roothelper_exec:s0
 /system/bin/connfwexe                u:object_r:sec_roothelper_exec:s0
-/vendor/bin/sensorhubservice         u:object_r:sec_roothelper_exec:s0
-/vendor/bin/display_qservice_stub    u:object_r:sec_roothelper_exec:s0
+/(vendor|system/vendor)/bin/sensorhubservice         u:object_r:sec_roothelper_vendor_exec:s0
+/(vendor|system/vendor)/bin/display_qservice_stub    u:object_r:sec_roothelper_vendor_exec:s0
+/(vendor|system/vendor)/bin/wifiloader u:object_r:sec_roothelper_vendor_exec:s0

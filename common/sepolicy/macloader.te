@@ -25,7 +25,7 @@ allow macloader kmsg_device:chr_file { getattr open read write } ;
 
 allow macloader system_file:system module_load;
 
-allow macloader vendor_shell_exec:file { getattr open read execute } ;
+allow macloader vendor_shell_exec:file { getattr open read execute map } ;
 
 allow macloader sysfs:file { read write open getattr };
 allow macloader sysfs_net:dir { getattr open read search } ;
@@ -38,3 +38,5 @@ get_prop(macloader, sec_cnss_diag_prop)
 
 # macloader reads/writes the WiFi CID/version files in /data
 allow macloader wifi_config_data_file:file create_file_perms;
+
+allow macloader self:capability { dac_override dac_read_search };

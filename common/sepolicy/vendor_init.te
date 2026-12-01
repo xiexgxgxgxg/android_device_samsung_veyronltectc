@@ -10,7 +10,7 @@ allow vendor_init proc_min_free_order_shift:file write;
 allow vendor_init proc_overcommit_memory:file write;
 allow vendor_init proc_panic:file write;
 
-allow vendor_init asec_apk_file:dir { getattr open read };
+allow vendor_init asec_apk_file:dir { getattr open read map };
 allow vendor_init device:file { create write };
 allow vendor_init persist_file:lnk_file read;
 # init.qcom.rc's "on post-fs-data" block runs in vendor_init.  On a freshly
@@ -38,3 +38,4 @@ allow vendor_init block_device:lnk_file setattr;
 allow vendor_init camera_data_file:dir getattr;
 
 allow vendor_init radio_data_file:dir getattr;
+allow vendor_init wifi_config_data_file:file { getattr open create write setattr };

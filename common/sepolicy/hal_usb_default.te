@@ -1,2 +1,2 @@
-allow hal_usb_default sysfs_batteryinfo:file { getattr open read } ;
+allow hal_usb_default sysfs_batteryinfo:file { getattr open read map } ;
 allow hal_usb_default sysfs_usb:file { getattr open read write } ;

@@ -9,7 +9,34 @@ allow mm-qcamerad sysfs_camera_writable:file { read write open getattr };
 allow mm-qcamerad sysfs_leds:dir search;
 allow mm-qcamerad sysfs:file { open read };
 
-allow mm-qcamerad sec_camera_prop:file { read open getattr };
+allow mm-qcamerad sec_camera_prop:file { read open getattr map };
 allow mm-qcamerad sec_camera_prop:property_service set;
 
 allow mm-qcamerad camera_data_file:dir { add_name remove_name write };
+
+
+allow mm-qcamerad camera_prop:file { getattr open read map };
+allow mm-qcamerad property_socket:sock_file write;
+allow mm-qcamerad property_socket:unix_stream_socket connectto;
+allow mm-qcamerad init:unix_stream_socket connectto;
+allow mm-qcamerad camera_prop:property_service set;
+
+# The daemon parses /vendor/etc/firmware/msm8996_camera*.xml to learn which
+# sensor library to load, and then dlopens that library from /vendor/lib.
+allow mm-qcamerad vendor_file:dir { getattr open read search };
+allow mm-qcamerad vendor_file:file { getattr open read map };
+allow mm-qcamerad system_file:dir { getattr open read search };
+allow mm-qcamerad system_file:file { getattr open read map };
+
+# /vendor/etc (and /vendor/etc/firmware) is vendor_configs_file, not vendor_file.
+allow mm-qcamerad vendor_configs_file:dir { getattr open read search };
+allow mm-qcamerad vendor_configs_file:file { getattr open read map };
+allow mm-qcamerad camera_data_file:file { getattr open read write map };
+
+# The camera XML actually lives in /system/etc/firmware too (firmware_file).
+allow mm-qcamerad firmware_file:dir { getattr open read search };
+allow mm-qcamerad firmware_file:file { getattr open read map };
+
+# /data/vendor/camera holds the daemon's per-sensor state.
+allow mm-qcamerad vendor_data_file:dir { getattr open read search write add_name };
+allow mm-qcamerad vendor_data_file:file { getattr open read write map create };

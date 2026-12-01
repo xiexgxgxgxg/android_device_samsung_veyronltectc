@@ -1,16 +1,17 @@
 
-allow system_server userspace_reboot_config_prop:file { getattr open read };
-allow system_server userspace_reboot_exported_prop:file { getattr open read };
+allow system_server userspace_reboot_config_prop:file { getattr open read map };
+allow system_server userspace_reboot_exported_prop:file { getattr open read map };
 
-allow system_server proc_last_kmsg:file { getattr open read } ;
+allow system_server proc_last_kmsg:file { getattr open read map } ;
 
 allow system_server app_zygote:process getpgid;
-allow system_server system_data_root_file:file { getattr open read } ;
+allow system_server system_data_root_file:file { getattr open read map } ;
 
-allow system_server exported_camera_prop:file { getattr open read };
+allow system_server exported_camera_prop:file { getattr open read map };
 
 # The IMS stack's IPsec socket is inspected by the framework.
 allow system_server system_app:unix_stream_socket getopt;
 
 # TWRP leaves unlabelled files in /cache/recovery; let the framework clean them.
 allow system_server unlabeled:file unlink;
+allow system_server sec_camera_prop:file { getattr open read map };

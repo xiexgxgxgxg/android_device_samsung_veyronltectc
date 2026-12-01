@@ -1,26 +1,26 @@
 allow hal_camera_default camera_data_file:sock_file write;
 
-allow hal_camera_default csc_prop:file { getattr open read };
+allow hal_camera_default csc_prop:file { getattr open read map };
 
-allow hal_camera_default sec_camera_prop:file { getattr open read };
+allow hal_camera_default sec_camera_prop:file { getattr open read map };
 allow hal_camera_default sec_camera_prop:property_service set;
 
 allow hal_camera_default sysfs_camera_writable:dir search;
-allow hal_camera_default sysfs_camera_writable:file { getattr open read };
+allow hal_camera_default sysfs_camera_writable:file { getattr open read map };
 allow hal_camera_default sysfs:file { getattr open read write };
 
 # The wrapped 6.0.1 camera HAL module is dlopen()ed from /vendor/lib*/hw
 allow hal_camera_default vendor_file:dir { getattr open read search } ;
-allow hal_camera_default vendor_file:file { getattr open read execute } ;
+allow hal_camera_default vendor_file:file { getattr open read execute map } ;
 
 # The wrapped 6.0.1 HAL is a 32-bit library in /system/lib/hw and the provider
 # preloads the ABI shims from /vendor/lib; give the provider the whole linker
 # path (reading, mapping and executing).
 allow hal_camera_default system_lib_file:dir { getattr open read search } ;
-allow hal_camera_default system_lib_file:file { getattr open read execute } ;
+allow hal_camera_default system_lib_file:file { getattr open read execute map } ;
 allow hal_camera_default system_file:dir { getattr open read search } ;
-allow hal_camera_default system_file:file { getattr open read execute } ;
-allow hal_camera_default vendor_file:file { getattr open read execute } ;
+allow hal_camera_default system_file:file { getattr open read execute map } ;
+allow hal_camera_default vendor_file:file { getattr open read execute map } ;
 
 # The wrapped HAL connects to mm-qcamera-daemon through /data/misc/camera
 allow hal_camera_default camera_data_file:dir search;

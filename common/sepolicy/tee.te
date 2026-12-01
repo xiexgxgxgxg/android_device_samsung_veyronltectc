@@ -14,17 +14,17 @@ allow tee graphics_device:blk_file { getattr open read write } ;
 allow tee kmsg_device:blk_file { getattr open read write } ;
 allow tee properties_device:blk_file { getattr open read write } ;
 
-allow tee persist_file:lnk_file { getattr open read } ;
+allow tee persist_file:lnk_file { getattr open read map } ;
 
-allow tee proc:file { getattr open read } ;
+allow tee proc:file { getattr open read map } ;
 
-allow tee proc_stat:file { getattr open read } ;
+allow tee proc_stat:file { getattr open read map } ;
 
 allow tee proc_sysrq:file w_file_perms;
 
 allow tee rootfs:dir { getattr open read search } ;
-allow tee rootfs:file { getattr open read } ;
-allow tee rootfs:lnk_file { getattr open read } ;
+allow tee rootfs:file { getattr open read map } ;
+allow tee rootfs:lnk_file { getattr open read map } ;
 
 allow tee efs_file:dir create_dir_perms;
 allow tee efs_file:file create_file_perms;

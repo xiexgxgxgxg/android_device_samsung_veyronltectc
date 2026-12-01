@@ -16,3 +16,5 @@ allow hal_bluetooth_default self:capability { sys_resource };
 allow hal_bluetooth_default proc_bluetooth_writable:file { getattr open read write } ;
 allow hal_bluetooth_default sysfs_bluetooth_writable:file { getattr open read write } ;
 allow hal_bluetooth_default efs_file:dir search;
+
+allow hal_bluetooth_default self:capability { dac_override dac_read_search sys_resource };

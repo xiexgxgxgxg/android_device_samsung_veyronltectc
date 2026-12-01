@@ -9,7 +9,8 @@ allow kernel sysfs:file { open read };
 # kernel drivers read the efs/sysfs nodes at boot
 allow kernel efs_file:dir search;
 allow kernel app_efs_file:dir search;
-allow kernel app_efs_file:file { getattr open read } ;
+allow kernel app_efs_file:file { getattr open read map } ;
 allow kernel battery_efs_file:dir search;
 allow kernel sysfs_lcd_writable:dir search;
-allow kernel sysfs_lcd_writable:file { getattr open read } ;
+allow kernel sysfs_lcd_writable:file { getattr open read map } ;
+allow kernel self:socket create;

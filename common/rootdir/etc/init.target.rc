@@ -528,6 +528,7 @@ service vendor.contexthub-hal-1-0 /vendor/bin/hw/android.hardware.contexthub@1.0
     disabled
 
 service wifiloader /vendor/bin/wifiloader
+    seclabel u:r:sec_roothelper:s0
     class main
     oneshot
     seclabel u:r:init:s0

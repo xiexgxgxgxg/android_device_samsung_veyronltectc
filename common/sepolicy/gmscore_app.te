@@ -4,4 +4,4 @@ allow gmscore_app {
     adbd_prop
     apexd_prop
     apk_verity_prop
-}:file { getattr open read } ;
+}:file { getattr open read map } ;

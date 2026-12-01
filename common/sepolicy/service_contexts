@@ -2,3 +2,4 @@ display.qservice                    u:object_r:display_qservice_service:s0
 com.qualcomm.qti.qseeproxy        u:object_r:qseeproxy_svc:s0
 com.qualcomm.qti.qseeproxyCb      u:object_r:qseeproxy_svc:s0
 vendor.qcom.PeripheralManager     u:object_r:vendor_per_mgr_svc:s0
+sensorhubservice                   u:object_r:sensorhubservice_service:s0
