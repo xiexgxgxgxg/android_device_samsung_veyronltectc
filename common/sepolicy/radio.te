@@ -22,8 +22,8 @@ allow radio radio_data_file:file create_file_perms;
 
 allow radio proc_net:file write;
 
-allow radio csc_prop:file r_file_perms;
-allow radio vendor_factory_prop:file r_file_perms;
+allow radio csc_prop:file { getattr open read };
+allow radio vendor_factory_prop:file { getattr open read };
 allow radio default_prop:property_service set;
 
 
