@@ -2,3 +2,6 @@
 # scan of the shared storage hits an unlabelled directory.  It stats and
 # searches it first and, once it decides to scan it, lists it too.
 allow mediaprovider_app unlabeled:dir { getattr search read open };
+
+# TWRP also leaves unlabelled regular files (/sdcard/TWRP/.twrps).
+dontaudit mediaprovider_app unlabeled:file getattr;

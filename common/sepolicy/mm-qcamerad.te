@@ -40,3 +40,6 @@ allow mm-qcamerad firmware_file:file { getattr open read map };
 # /data/vendor/camera holds the daemon's per-sensor state.
 allow mm-qcamerad vendor_data_file:dir { getattr open read search write add_name };
 allow mm-qcamerad vendor_data_file:file { getattr open read write map create };
+
+# /data itself must be searched to reach /data/misc/camera and /data/camera.
+allow mm-qcamerad system_data_root_file:dir search;

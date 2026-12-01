@@ -29,7 +29,17 @@ allow sec_roothelper sysfs_sec_keypad:file { getattr open write };
 allow sec_roothelper sensors_device:chr_file getattr;
 allow sec_roothelper sensors_socket:sock_file write;
 allow sec_roothelper sensors:unix_stream_socket connectto;
+allow sec_roothelper system_data_root_file:dir search;
 allow sec_roothelper system_data_root_file:sock_file write;
+allow sec_roothelper property_socket:sock_file write;
+allow sec_roothelper property_socket:unix_stream_socket connectto;
+set_prop(sec_roothelper, radio_prop)
+
+# ddexe binds /data/.socket_stream and /data/.consocket_stream.  A vendor
+# domain may not add entries to /data itself (AOSP neverallow), so init
+# creates these two symlinks into a directory this domain owns.
+allow sec_roothelper sec_roothelper_data_file:dir create_dir_perms;
+allow sec_roothelper sec_roothelper_data_file:sock_file { create unlink write };
 
 # The netmgrd start/stop scripts are executed through /vendor/bin/sh, and the
 # stock helpers are 32-bit vendor blobs that may dlopen from /vendor.
@@ -57,3 +67,4 @@ allow sec_roothelper kernel:system module_request;
 allow sec_roothelper app_efs_file:dir search;
 allow sec_roothelper system_data_file:sock_file { create getattr setattr write };
 allow sec_roothelper app_efs_file:file { getattr open read write };
+set_prop(sec_roothelper, exported_wifi_prop)

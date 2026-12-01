@@ -9,3 +9,5 @@ allow netmgrd servicemanager:binder call;
 
 allow netmgrd self:capability { dac_override dac_read_search };
 allow netmgrd diag_device:chr_file { getattr open read write ioctl };
+allow netmgrd { netd_service dnsresolver_service }:service_manager find;
+allow netmgrd { netd_service dnsresolver_service }:binder call;

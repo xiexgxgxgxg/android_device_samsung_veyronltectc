@@ -37,7 +37,9 @@ allow hal_fingerprint_default biometrics_data_file:file create_file_perms;
 
 
 allowxperm hal_fingerprint_default fp_sensor_device:chr_file ioctl { 0x6b00 };
-allowxperm hal_fingerprint_default tee_device:chr_file ioctl { 0x970a };
+allowxperm hal_fingerprint_default tee_device:chr_file ioctl { 0x9700-0x97ff };
 allow hal_fingerprint_default fp_sensor_device:chr_file ioctl;
 allow hal_fingerprint_default tee_device:chr_file ioctl;
 allowxperm hal_fingerprint_default tee_device:chr_file ioctl { 0x970f };
+# The HAL probes a legacy /data file; it is not part of the biometrics store.
+dontaudit hal_fingerprint_default system_data_root_file:dir write;

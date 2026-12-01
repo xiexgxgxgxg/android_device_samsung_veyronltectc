@@ -18,7 +18,7 @@ allow vendor_init persist_file:lnk_file read;
 # before the platform's own post-fs-data block does (this rc is imported
 # first), so it needs to search the parents as well as add entries.
 allow vendor_init system_data_file:dir { add_name create search setattr write };
-allow vendor_init camera_data_file:dir { add_name create getattr search setattr write };
+allow vendor_init camera_data_file:dir { add_name create getattr read search setattr write };
 allow vendor_init tombstone_data_file:dir getattr;
 allow vendor_init emmcblk_device:blk_file getattr;
 
@@ -39,3 +39,10 @@ allow vendor_init camera_data_file:dir getattr;
 
 allow vendor_init radio_data_file:dir getattr;
 allow vendor_init wifi_config_data_file:file { getattr open create write setattr };
+
+allow vendor_init sec_roothelper_data_file:dir { add_name create getattr read search setattr write };
+
+
+allow vendor_init self:capability sys_rawio;
+
+dontaudit vendor_init mnt_product_file:dir getattr;

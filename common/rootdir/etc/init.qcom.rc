@@ -270,6 +270,14 @@ on post-fs-data
     # SELinux label and make the daemon's bind() fail with EACCES.
     mkdir /data/misc/camera 0770 camera camera
     restorecon_recursive /data/misc/camera
+    mkdir /data/camera 0770 camera camera
+    restorecon_recursive /data/camera
+    # The Samsung RIL helpers bind /data/secroot/.sock and .consock (their
+    # stock /data/.socket_stream paths were patched in the blobs).  A domain
+    # other than init/vendor_init may not add entries to /data itself, so the
+    # directory is created here and labelled for the helper domain.
+    mkdir /data/secroot 0770 root root
+    restorecon_recursive /data/secroot
     mkdir /data/vendor/misc 01771 system system
     # macloader needs to write the WiFi chip-type/version files in the root of
     # /data, and AOSP neverallows any vendor domain from adding entries there.

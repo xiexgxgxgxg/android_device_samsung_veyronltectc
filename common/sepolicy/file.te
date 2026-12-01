@@ -70,3 +70,6 @@ type wifi_config_data_file, data_file_type, file_type, core_data_file_type;
 # devices
 type alarm_device, dev_type;
 type knox_kap_device, dev_type;
+
+# Private directory for the Samsung root helpers' /data sockets.
+type sec_roothelper_data_file, file_type, data_file_type, core_data_file_type;
