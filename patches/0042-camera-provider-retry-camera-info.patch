@@ -1,0 +1,26 @@
+diff --git a/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp b/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp
+--- a/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp
++++ b/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp
+@@ -356,7 +356,21 @@
+     }
+     for (int i = 0; i < mNumberOfLegacyCameras; i++) {
+         struct camera_info info;
+-        auto rc = mModule->getCameraInfo(i, &info);
++        /* getCameraInfo() opens and closes a session in mm-qcamera-daemon, and
++         * the 6.0.1 daemon briefly refuses a new session while it is still
++         * tearing the previous one down, so a single query can come back with
++         * -EINVAL.  Retry instead of declaring the whole provider dead: a
++         * provider that reports itself unavailable makes cameraserver dlopen
++         * this 6.0.1 HAL into its own process, where the Qualcomm-specific
++         * calls (perf lock, qservice) do not work. */
++        status_t rc = NO_INIT;
++        for (int attempt = 0; attempt < 5; attempt++) {
++            rc = mModule->getCameraInfo(i, &info);
++            if (rc == NO_ERROR) {
++                break;
++            }
++            usleep(300 * 1000);
++        }
+         if (rc != NO_ERROR) {
+             ALOGE("%s: Camera info query failed!", __func__);
+             mModule.clear();

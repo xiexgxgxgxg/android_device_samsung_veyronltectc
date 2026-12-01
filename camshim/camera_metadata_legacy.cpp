@@ -286,32 +286,3 @@ status_t LegacyMetadata::resizeIfNeeded(size_t extraEntries, size_t extraData) {
 
 }  // namespace android
 
-/*
- * Android 6.0.1 camera HAL compatibility: QCameraPerfLock.
- *
- * The HAL calls QCameraPerfLock::lock_acq_ss() from
- * QCamera3HardwareInterface::openCamera() right after it has talked to
- * ServiceManager, and the wrapped 6.0.1 object it passes is a NULL-based
- * pointer (this = 0x98): the perf-lock mutex then lives at an unmapped
- * address and the process dies in pthread_mutex_lock() before the camera
- * device is ever returned to the framework.  The 6.0.1 perf-lock class is a
- * CPU-boost hint for the closed Qualcomm perf daemon, which Android 11 does
- * not have (the AOSP power HAL does the boosting instead), so neutralising
- * the entry point keeps the camera functional; nothing else reads or writes
- * the C++ object.  Remove this once the legacy perf-lock call is understood.
- */
-#include <stdint.h>
-
-extern "C" int camera_perf_lock_noop(void *self, uint32_t type,
-        uint32_t min_max, uint32_t enable)
-        __asm__("_ZN7qcamera15QCameraPerfLock11lock_acq_ssE20perflock_type_enum_t24min_max_lock_type_enum_tj");
-
-extern "C" int camera_perf_lock_noop(void *self, uint32_t type,
-        uint32_t min_max, uint32_t enable)
-{
-    (void)self;
-    (void)type;
-    (void)min_max;
-    (void)enable;
-    return 0;
-}

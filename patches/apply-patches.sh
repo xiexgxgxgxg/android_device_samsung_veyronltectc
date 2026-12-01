@@ -60,5 +60,6 @@ apply packages/apps/WallpaperPicker2 \
 apply system/sepolicy              "$P/0040-sepolicy-w2017-plat.patch"
 apply packages/modules/NetworkStack \
                                    "$P/0041-packages-modules-networkstack-tcp-socket-tracker-align.patch"
+apply hardware/interfaces          "$P/0042-camera-provider-retry-camera-info.patch"
 
 echo "all patches applied"

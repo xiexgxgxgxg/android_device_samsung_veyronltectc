@@ -1,3 +1,4 @@
 # TWRP creates /sdcard/TWRP without an SELinux label, so MediaProvider's
-# scan of the shared storage hits an unlabelled directory.
-allow mediaprovider_app unlabeled:dir { getattr search };
+# scan of the shared storage hits an unlabelled directory.  It stats and
+# searches it first and, once it decides to scan it, lists it too.
+allow mediaprovider_app unlabeled:dir { getattr search read };

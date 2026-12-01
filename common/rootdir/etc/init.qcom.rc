@@ -1077,9 +1077,13 @@ service mm-qcamera-daemon /vendor/bin/mm-qcamera-daemon
     group camera system inet input graphics radio
     # Android 6.0.1 blob: libmmcamera2_isp_modules.so destroys an ISP session
     # mutex twice, which Android 11's bionic turns into abort() and kills the
-    # daemon on every camera close.  The shim turns only the second destroy
-    # into a no-op; every other destroy keeps normal libc semantics.
-    setenv LD_PRELOAD /vendor/lib/libmmcamera_mutex_shim.so
+    # daemon on every camera close (so also on every getCameraInfo()).  The
+    # shim turns only the second destroy into a no-op, keeping normal libc
+    # semantics for every other mutex.  It is pulled in through the daemon's
+    # DT_NEEDED list (tools/patch_camera_daemon_shims.sh), not through
+    # LD_PRELOAD: bionic ignores LD_PRELOAD whenever AT_SECURE is set, and
+    # init's exec of a service always sets it, so the former
+    # `setenv LD_PRELOAD` here silently did nothing.
 
 # Samsung sensor hub daemon (SSC): the light/proximity sensors on this device
 # come from the sensor hub; the sensors HAL talks to it via this service.
