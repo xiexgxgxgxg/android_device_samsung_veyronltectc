@@ -1,0 +1,41 @@
+# Samsung "root helper" services used to run in the init domain:
+#
+#   smdexe / ddexe / connfwexe   (RIL side daemons, /system/bin)
+#   sensorhubservice             (SSC sensor hub, /vendor/bin)
+#   display_qservice_stub        (display.qservice provider for the 6.0.1 camera HAL)
+#
+# Running them in init forced a pile of init:* allows that AOSP's neverallow
+# rules reject: init may not add service_manager services, may not exec
+# shell_exec, and may not hold binder calls into other domains.  Give the
+# helpers their own domain so the rules live where they belong.
+
+type display_qservice_service, service_manager_type;
+type sensorhubservice_service, service_manager_type;
+
+type sec_roothelper, domain;
+type sec_roothelper_exec, exec_type, file_type;
+
+init_daemon_domain(sec_roothelper)
+
+# Devices and kernel nodes the stock helpers touch.
+allow sec_roothelper smd_device:chr_file { open read write ioctl };
+allow sec_roothelper sysfs_sec_switch:file { getattr open read };
+allow sec_roothelper sysfs_sec_keypad:file { getattr open write };
+allow sec_roothelper sensors_device:chr_file getattr;
+allow sec_roothelper sensors_socket:sock_file write;
+allow sec_roothelper sensors:unix_stream_socket connectto;
+allow sec_roothelper system_data_root_file:sock_file write;
+
+# The netmgrd start/stop scripts are executed through /vendor/bin/sh, and the
+# stock helpers are 32-bit vendor blobs that may dlopen from /vendor.
+allow sec_roothelper shell_exec:file { getattr open read execute execute_no_trans };
+allow sec_roothelper vendor_file:file { getattr open read execute execute_no_trans };
+
+# They register with servicemanager (display.qservice, sensorhubservice).
+binder_call(sec_roothelper, servicemanager)
+allow sec_roothelper display_qservice_service:service_manager add;
+allow sec_roothelper sensorhubservice_service:service_manager add;
+
+# The camera stack and the sensors HAL call into display_qservice_stub /
+# sensorhubservice over binder.
+allow { cameraserver hal_camera_default hal_sensors_default sensors system_server hwservicemanager } sec_roothelper:binder call;

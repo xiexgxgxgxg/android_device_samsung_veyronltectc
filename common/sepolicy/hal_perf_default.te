@@ -1,7 +1,6 @@
 allow hal_perf_default self:capability kill;
-allow hal_perf_default self:capability dac_override;
 
-allow hal_perf_default proc_sched:file rw_file_perms;
+allow hal_perf_default proc_sched:file { getattr open read write } ;
 
 allow hal_perf_default property_socket:sock_file write;
 

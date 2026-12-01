@@ -1,10 +1,10 @@
-allow vendor_init cgroup:file rw_file_perms;
+allow vendor_init cgroup:file { getattr open read write } ;
 
-allow vendor_init proc_default_smp_affinity:file rw_file_perms;
-allow vendor_init proc_hung_task:file rw_file_perms;
-allow vendor_init proc_sched:file rw_file_perms;
-allow vendor_init proc_swappiness:file rw_file_perms;
-allow vendor_init proc_sysrq:file rw_file_perms;
+allow vendor_init proc_default_smp_affinity:file { getattr open read write } ;
+allow vendor_init proc_hung_task:file { getattr open read write } ;
+allow vendor_init proc_sched:file { getattr open read write } ;
+allow vendor_init proc_swappiness:file { getattr open read write } ;
+allow vendor_init proc_sysrq:file { getattr open read write } ;
 allow vendor_init proc_dirty:file write;
 allow vendor_init proc_min_free_order_shift:file write;
 allow vendor_init proc_overcommit_memory:file write;
@@ -12,9 +12,7 @@ allow vendor_init proc_panic:file write;
 
 allow vendor_init asec_apk_file:dir { getattr open read };
 allow vendor_init device:file { create write };
-allow vendor_init mnt_product_file:dir { getattr open read };
 allow vendor_init persist_file:lnk_file read;
-allow vendor_init self:capability sys_rawio;
 # init.qcom.rc's "on post-fs-data" block runs in vendor_init.  On a freshly
 # formatted /data it has to create /data/misc and /data/misc/camera itself
 # before the platform's own post-fs-data block does (this rc is imported

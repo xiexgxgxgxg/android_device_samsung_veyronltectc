@@ -1,19 +1,19 @@
-allow hal_sensors_default input_device:dir r_dir_perms;
-allow hal_sensors_default input_device:chr_file rw_file_perms;
+allow hal_sensors_default input_device:dir { getattr open read search } ;
+allow hal_sensors_default input_device:chr_file { getattr open read write } ;
 
 allow hal_sensors_default sysfs:dir { open read };
 allow hal_sensors_default sysfs:file { open getattr write read };
 
-allow hal_sensors_default sysfs_sensors:dir r_dir_perms;
-allow hal_sensors_default sysfs_sensors:file rw_file_perms;
+allow hal_sensors_default sysfs_sensors:dir { getattr open read search } ;
+allow hal_sensors_default sysfs_sensors:file { getattr open read write } ;
 
-allow hal_sensors_default mnt_vendor_file:dir rw_dir_perms;
+allow hal_sensors_default mnt_vendor_file:dir { getattr open read search write add_name remove_name } ;
 allow hal_sensors_default mnt_vendor_file:file create_file_perms;
 
 allow hal_sensors_default app_efs_file:dir create_dir_perms;
 allow hal_sensors_default app_efs_file:file create_file_perms;
 
-allow hal_sensors_default sec_poc_file:dir r_dir_perms;
+allow hal_sensors_default sec_poc_file:dir { getattr open read search } ;
 
 r_dir_file(hal_sensors_default, efs_file)
 r_dir_file(hal_sensors_default, sec_poc_file)
@@ -22,7 +22,6 @@ allow hal_sensors_default sensors_socket:sock_file write;
 allow hal_sensors_default sensors:unix_stream_socket connectto;
 allow hal_sensors_default sensors_device:chr_file getattr;
 
-allow hal_sensors_default persist_file:dir rw_dir_perms;
+allow hal_sensors_default persist_file:dir { getattr open read search write add_name remove_name } ;
 allow hal_sensors_default persist_file:file create_file_perms;
-allow hal_sensors_default init:binder call;
 allow hal_sensors_default efs_file:dir search;

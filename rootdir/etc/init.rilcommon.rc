@@ -20,13 +20,13 @@ service DR-daemon /system/bin/ddexe
     class main
     user root
     group system radio inet net_raw
-    seclabel u:r:init:s0
+    seclabel u:r:sec_roothelper:s0
 
 service BCS-daemon /system/bin/connfwexe
     class main
     user root
     group system shell radio inet net_raw
-    seclabel u:r:init:s0
+    seclabel u:r:sec_roothelper:s0
 
 # for ethernet
 service dhcpcd_eth0 /system/bin/dhcpcd -ABKL

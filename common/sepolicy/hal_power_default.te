@@ -1,12 +1,12 @@
 add_hwservice(hal_power_default, hal_miscpower_hwservice)
 
-allow hal_power_default sysfs_devices_system_cpu:file rw_file_perms;
+allow hal_power_default sysfs_devices_system_cpu:file { getattr open read write } ;
 
-allow hal_power_default sysfs_batteryinfo:dir r_dir_perms;
-allow hal_power_default sysfs_batteryinfo:file rw_file_perms;
+allow hal_power_default sysfs_batteryinfo:dir { getattr open read search } ;
+allow hal_power_default sysfs_batteryinfo:file { getattr open read write } ;
 
-allow hal_power_default sysfs_tsp:dir r_dir_perms;
-allow hal_power_default sysfs_tsp:file rw_file_perms;
+allow hal_power_default sysfs_tsp:dir { getattr open read search } ;
+allow hal_power_default sysfs_tsp:file { getattr open read write } ;
 allow hal_power_default sysfs_tsp:lnk_file read;
 
 allow hal_power_default sysfs_touchkey:lnk_file read;

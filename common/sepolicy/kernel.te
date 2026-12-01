@@ -1,16 +1,15 @@
 allow kernel block_device:dir search;
 
-allow kernel debug_block_device:blk_file rw_file_perms;
+allow kernel debug_block_device:blk_file { getattr open read write } ;
 
 allow kernel { tmpfs system_block_device }:blk_file read;
 
 allow kernel sysfs:file { open read };
 
 # kernel drivers read the efs/sysfs nodes at boot
-allow kernel self:capability dac_override;
 allow kernel efs_file:dir search;
 allow kernel app_efs_file:dir search;
-allow kernel app_efs_file:file r_file_perms;
+allow kernel app_efs_file:file { getattr open read } ;
 allow kernel battery_efs_file:dir search;
 allow kernel sysfs_lcd_writable:dir search;
-allow kernel sysfs_lcd_writable:file r_file_perms;
+allow kernel sysfs_lcd_writable:file { getattr open read } ;

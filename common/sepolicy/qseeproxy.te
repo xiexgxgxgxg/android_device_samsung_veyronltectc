@@ -1,2 +1,2 @@
 allow qseeproxy servicemanager:binder { call transfer };
-allow qseeproxy default_android_service:service_manager add;
+allow qseeproxy qseeproxy_svc:service_manager add;

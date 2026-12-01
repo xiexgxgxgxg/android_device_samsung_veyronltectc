@@ -1,9 +1,9 @@
-allow hal_bluetooth_qti efs_file:dir r_dir_perms;
+allow hal_bluetooth_qti efs_file:dir { getattr open read search } ;
 
-allow hal_bluetooth_qti bluetooth_efs_file:dir rw_dir_perms;
+allow hal_bluetooth_qti bluetooth_efs_file:dir { getattr open read search write add_name remove_name } ;
 allow hal_bluetooth_qti bluetooth_efs_file:file create_file_perms;
 
-allow hal_bluetooth_qti diag_device:chr_file rw_file_perms;
+allow hal_bluetooth_qti diag_device:chr_file { getattr open read write } ;
 
 allow hal_bluetooth_qti sysfs:file write;
 
@@ -12,7 +12,7 @@ r_dir_file(hal_bluetooth_qti, vendor_convergence_data_file)
 get_prop(hal_bluetooth_qti, vendor_factory_prop)
 
 # Bluetooth HAL (hal_bluetooth_default) runs as root on 3.18
-allow hal_bluetooth_default self:capability { dac_override sys_resource };
-allow hal_bluetooth_default proc_bluetooth_writable:file rw_file_perms;
-allow hal_bluetooth_default sysfs_bluetooth_writable:file rw_file_perms;
+allow hal_bluetooth_default self:capability { sys_resource };
+allow hal_bluetooth_default proc_bluetooth_writable:file { getattr open read write } ;
+allow hal_bluetooth_default sysfs_bluetooth_writable:file { getattr open read write } ;
 allow hal_bluetooth_default efs_file:dir search;

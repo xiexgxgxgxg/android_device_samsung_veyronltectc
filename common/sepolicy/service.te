@@ -1,0 +1,5 @@
+# Service-manager types for vendor services that publish under the framework
+# servicemanager (this product has no vndservicemanager class, so the QCOM
+# vndservice_manager_type definitions cannot be used here).
+type qseeproxy_svc, service_manager_type;
+type vendor_per_mgr_svc, service_manager_type;

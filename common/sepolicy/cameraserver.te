@@ -15,10 +15,9 @@ allow cameraserver sysfs:file { getattr open read write };
 # The wrapped 6.0.1 camera HAL asks ServiceManager for the Qualcomm display
 # service ("display.qservice") during openCamera(); it is provided by
 # display_qservice_stub, which publishes it under the default service context.
-allow cameraserver default_android_service:service_manager find;
+allow cameraserver display_qservice_service:service_manager find;
 
 allow cameraserver camera_data_file:dir search;
 
 # display_qservice_stub (the display service shim the wrapped 6.0.1 camera HAL
 # needs) runs in the init domain; the camera stack calls into it.
-allow cameraserver init:binder call;

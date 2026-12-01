@@ -1,8 +1,8 @@
 allow hal_wifi_default vendor_convergence_data_file:file { open read write };
 allow hal_wifi_default proc_net:file write;
 
-allow hal_wifi_default wifi_config_data_file:file r_file_perms;
-allow hal_wifi_default wifi_efs_file:dir r_dir_perms;
-allow hal_wifi_default wifi_efs_file:file r_file_perms;
+allow hal_wifi_default wifi_config_data_file:file { getattr open read } ;
+allow hal_wifi_default wifi_efs_file:dir { getattr open read search } ;
+allow hal_wifi_default wifi_efs_file:file { getattr open read } ;
 allow hal_wifi_default sysfs:file write;
 allow hal_wifi_default efs_file:dir search;

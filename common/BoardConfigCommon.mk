@@ -207,7 +207,15 @@ BOARD_PLAT_PRIVATE_SEPOLICY_DIR += $(COMMON_PATH)/sepolicy_plat
 # Product-partition policy: rules for product apps (Snap) that have to
 # reference public platform types.
 PRODUCT_PRIVATE_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy_product
-SELINUX_IGNORE_NEVERALLOWS := true
+# system_server needs execmem for SwiftShader (software GL) on this device;
+# AOSP gates the allow/neverallow pair on this variable.
+PRODUCT_REQUIRES_INSECURE_EXECMEM_FOR_SWIFTSHADER := true
+# The user build variant rejects SELINUX_IGNORE_NEVERALLOWS outright
+# (system/sepolicy/Android.mk: it is a hard $(error)), so the device policy is
+# being migrated to a neverallow-clean domain model instead of relying on -N.
+# Keep this line commented out; it is a build-time assertion switch only, the
+# policy itself is compiled either way.
+#SELINUX_IGNORE_NEVERALLOWS := true
 
 # Shims
 TARGET_LD_SHIM_LIBS := \

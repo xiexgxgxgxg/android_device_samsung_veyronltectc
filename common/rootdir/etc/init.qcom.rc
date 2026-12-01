@@ -1102,10 +1102,9 @@ service sensorhubservice /vendor/bin/sensorhubservice
     class late_start
     user system
     group system input
-    # Stock binary without an exec_type label: init refuses to start it under
-    # SELinux enforcing unless the target domain is explicit.  It ran in the
-    # init domain in permissive builds, keep that behaviour.
-    seclabel u:r:init:s0
+    # Runs in its own domain: the helper needs servicemanager and sensor
+    # access that the init domain is not allowed to hold.
+    seclabel u:r:sec_roothelper:s0
 
 # Recycle the 6.0.1 camera stack after a capture session (API 6 daemon leaks an
 # ISP stream per JPEG capture).  The camera wrapper sets this property when a

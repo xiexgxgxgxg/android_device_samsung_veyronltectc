@@ -3,10 +3,8 @@ allow sensors app_efs_file:file { getattr open read write };
 
 allow sensors sysfs:file { open read };
 
-allow sensors self:capability dac_override;
 
 # Traverse the persist mount to reach /persist/sensors (sensors_persist_file)
 allow sensors persist_file:dir search;
 allow sensors mnt_vendor_file:dir search;
-allow sensors init:binder call;
 allow sensors efs_file:dir search;

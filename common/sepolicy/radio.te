@@ -4,7 +4,6 @@
 allow radio alarm_device:chr_file { open getattr read ioctl };
 allow radio knox_kap_device:chr_file { open getattr read ioctl };
 
-allow radio self:capability { chown dac_override fowner fsetid net_admin };
 allow radio self:udp_socket ioctl;
 
 allow radio rild_exec:file entrypoint;
@@ -24,19 +23,17 @@ allow radio proc_net:file write;
 
 allow radio csc_prop:file { getattr open read };
 allow radio vendor_factory_prop:file { getattr open read };
-allow radio default_prop:property_service set;
 
 
-allow radio sysfs:file r_file_perms;
-allow radio system_data_file:file r_file_perms;
+allow radio sysfs:file { getattr open read } ;
+allow radio system_data_file:file { getattr open read } ;
 
 # The vendor RIL configures the data interfaces with the legacy SIOCSIF*
 # ioctls.  This kernel checks socket ioctls through the extended-permission
 # (allowxperm) table, so the plain "ioctl" allow above is not enough.
-allowxperm radio self:udp_socket ioctl { 0x8900-0x89ff };
+allowxperm radio self:udp_socket ioctl { 0x8900-0x8904 0x8906-0x89ff };
 
 # The vendor RIL registers the telephony HIDL interfaces
-allow radio hal_telephony_hwservice:hwservice_manager add;
 
 # Every HIDL service registers the base interface too
 allow radio hidl_base_hwservice:hwservice_manager add;
@@ -44,4 +41,4 @@ allow radio hidl_base_hwservice:hwservice_manager add;
 allow radio system_suspend_hwservice:hwservice_manager find;
 
 allow radio efs_file:dir search;
-allow radio proc_qtaguid_stat:file r_file_perms;
+allow radio proc_qtaguid_stat:file { getattr open read } ;
