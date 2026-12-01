@@ -257,8 +257,19 @@ on post-fs-data
     restorecon_recursive /data/misc/radio
     restorecon_recursive /data/biometrics
 
-    # 6.0.1 mm-qcamera-daemon binds /data/misc/camera/cam_socket*
+    # This file is imported before init.rc's own `on post-fs-data` block (the
+    # import sits at the top of init.rc), so on a freshly formatted /data our
+    # block runs *before* the platform creates /data/misc and /data/vendor and
+    # every mkdir below fails with ENOENT.  Create the parents here as well:
+    # mkdir is idempotent, so the platform block is a no-op on later boots.
+    mkdir /data/misc 01771 system misc
+    mkdir /data/vendor 0771 root root
+
+    # 6.0.1 mm-qcamera-daemon binds /data/misc/camera/cam_socket*.  The
+    # restorecon also fixes up directories created by recovery, which have no
+    # SELinux label and make the daemon's bind() fail with EACCES.
     mkdir /data/misc/camera 0770 camera camera
+    restorecon_recursive /data/misc/camera
     mkdir /data/vendor/misc 01771 system system
 
     # Create directory used for dump collection
