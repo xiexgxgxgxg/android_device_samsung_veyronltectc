@@ -1,0 +1,18 @@
+diff --git a/src/com/android/networkstack/netlink/TcpSocketTracker.java b/src/com/android/networkstack/netlink/TcpSocketTracker.java
+index ef33f13a1..ac14796dc 100644
+--- a/src/com/android/networkstack/netlink/TcpSocketTracker.java
++++ b/src/com/android/networkstack/netlink/TcpSocketTracker.java
+@@ -424,7 +424,12 @@ public class TcpSocketTracker {
+         // [HEADER(L=5)][   4-Bytes DATA      ][ HEADER(L=8) ][4 bytes DATA][Next attr]
+         // [ 5 valid bytes ][3 padding bytes  ][      8 valid bytes        ]   ...
+         final int cur = buffer.position();
+-        buffer.position(cur + NetlinkConstants.alignedLengthOf(len));
++        // The 3.18 kernel can report an attribute length that runs past the end
++        // of the message (the old inet_diag layout does not always pad the last
++        // attribute).  Clamp instead of letting ByteBuffer.position() throw,
++        // which used to log a WTF with a full buffer dump on every poll.
++        final int next = cur + NetlinkConstants.alignedLengthOf(len);
++        buffer.position(Math.min(next, buffer.limit()));
+     }
+ 
+     private void log(final String str) {

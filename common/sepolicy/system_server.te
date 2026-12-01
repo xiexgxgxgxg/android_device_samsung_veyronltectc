@@ -13,3 +13,6 @@ allow system_server exported_camera_prop:file r_file_perms;
 
 # The IMS stack's IPsec socket is inspected by the framework.
 allow system_server system_app:unix_stream_socket getopt;
+
+# TWRP leaves unlabelled files in /cache/recovery; let the framework clean them.
+allow system_server unlabeled:file unlink;

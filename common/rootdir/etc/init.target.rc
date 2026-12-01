@@ -408,10 +408,16 @@ on property:init.svc.bootanim=stopped
 #    group system wifi radio inet log diag
 #    disabled
 #
+# The 6.0.1 firmware does not use the protection-domain mapper (the kernel's
+# SCM/PIL path does not need it); the binary from the newer QTI vendor image
+# then fails to drop its capabilities on this 3.18 kernel and init restarts it
+# every five seconds, filling the log with "pd-mapper failed to drop
+# permissions".  Keep it disabled; nothing pulls it in at runtime.
 service pd_mapper /vendor/bin/pd-mapper
      class core
      user system
      group system
+     disabled
 
 on property:persist.sys.pd_enable=1
      start pd_mapper
