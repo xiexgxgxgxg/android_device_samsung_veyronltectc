@@ -1,0 +1,3 @@
+
+# The IMS stack hands its IPsec socket to netd, which reads and writes it.
+allow netd system_app:unix_stream_socket { read write };

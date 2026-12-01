@@ -132,7 +132,7 @@ dalvik.vm.dex2oat-filter=speed
 # This 3.18 kernel has no PR_CAP_AMBIENT, so init drops the "capabilities"
 # line of logd.rc and logd cannot keep CAP_SYSLOG/CAP_AUDIT_CONTROL.  Start it
 # with the userspace sources only; the kernel buffer is read via dmesg/sdlog.
-ro.logd.kernel=true
+ro.logd.kernel=false
 ro.logd.auditd=false
 # Keep a persistent logcat on /data/misc/logd so a boot loop can be diagnosed
 # from TWRP (mount /data, pull /data/misc/logd).  The kernel side is covered by
@@ -200,3 +200,6 @@ ro.qti.sensors.facing=false
 ro.qti.sensors.fast_amd=false
 ro.qti.sensors.georv=false
 ro.qti.sensors.scrn_ortn=false
+
+# Wake the screen when the phone is picked up (significant motion).
+doze.pulse.sigmotion=1
