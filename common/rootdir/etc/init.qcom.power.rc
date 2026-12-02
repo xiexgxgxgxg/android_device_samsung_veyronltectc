@@ -222,4 +222,9 @@ service charger /system/bin/lpm
     # The stock 6.0.1 LPM links the 6.0.1 libpixelflinger, which still calls
     # android_memset16/32(); bionic dropped those in Android 9.  The shim
     # (device/samsung/veyronltectc/common/lpmcompat) provides them again.
-    setenv LD_PRELOAD /system/lib64/liblpmcompat.so
+    # It is a DT_NEEDED entry of the lpm binary itself
+    # (tools/patch_lpm_shim.sh), not an LD_PRELOAD: this service has its own
+    # SELinux domain, the kernel therefore sets AT_SECURE on the domain
+    # transition, and bionic then ignores LD_PRELOAD.  The preload that used to
+    # be here silently stopped working as soon as the build went enforcing, and
+    # the charging screen died with "cannot locate symbol android_memset16".
