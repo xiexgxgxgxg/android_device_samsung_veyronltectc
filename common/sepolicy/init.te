@@ -41,3 +41,20 @@ allow init firmware_file:filesystem getattr;
 # rild is started with seclabel u:r:radio:s0 (see domain.te, radio is exempted
 # from the init -> appdomain neverallow).
 allow init radio:process { transition siginh rlimitinh };
+
+allow init sysfs:file setattr;
+
+# Stock RIL helpers run in the init domain (as on the original ROM).
+allow init system_file:file execute_no_trans;
+
+# The stock Samsung RIL helpers run in the init domain (their original
+# environment).  They need the sysfs switch nodes, /data sockets and the
+# SMD/sensor devices that the generic init domain does not carry.
+allow init sysfs_sec_switch:dir search;
+allow init sysfs_sec_switch:file { getattr open read write };
+allow init sysfs_sec_keypad:file { getattr open write };
+allow init system_data_root_file:sock_file write;
+allow init smd_device:chr_file { getattr open read write ioctl };
+allow init sensors_device:chr_file getattr;
+allow init sensors_socket:sock_file write;
+allow init sensors:unix_stream_socket connectto;

@@ -9,3 +9,4 @@ allow rmt_storage self:capability { dac_override dac_read_search net_raw sys_adm
 allow rmt_storage self:capability dac_override;
 set_prop(rmt_storage, rmt_storage_prop)
 allow rmt_storage debugfs_rmt:file { getattr open read write };
+dontaudit rmt_storage debugfs:file write;

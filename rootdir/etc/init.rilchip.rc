@@ -13,7 +13,7 @@ service SMD-daemon /system/bin/smdexe
     class main
     user root
     group system radio inet net_raw
-    seclabel u:r:sec_roothelper:s0
+    seclabel u:r:init:s0
 
 service vendor.atfwd /vendor/bin/ATFWD-daemon
     class late_start

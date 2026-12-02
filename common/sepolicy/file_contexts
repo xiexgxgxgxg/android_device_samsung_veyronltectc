@@ -224,9 +224,6 @@
 /(vendor|system/vendor)/bin/hw/android\.hardware\.light@2\.0-service\.msm8996   u:object_r:hal_light_default_exec:s0
 
 # Samsung root helper services run in their own domain (see sec_roothelper.te).
-/system/bin/smdexe                   u:object_r:sec_roothelper_exec:s0
-/system/bin/ddexe                    u:object_r:sec_roothelper_exec:s0
-/system/bin/connfwexe                u:object_r:sec_roothelper_exec:s0
 /(vendor|system/vendor)/bin/sensorhubservice         u:object_r:sec_roothelper_vendor_exec:s0
 /(vendor|system/vendor)/bin/display_qservice_stub    u:object_r:sec_roothelper_vendor_exec:s0
 /(vendor|system/vendor)/bin/wifiloader u:object_r:sec_roothelper_vendor_exec:s0

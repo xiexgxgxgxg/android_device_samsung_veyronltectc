@@ -5,3 +5,5 @@ allow mediaprovider_app unlabeled:dir { getattr search read open };
 
 # TWRP also leaves unlabelled regular files (/sdcard/TWRP/.twrps).
 dontaudit mediaprovider_app unlabeled:file getattr;
+
+dontaudit mediaprovider_app unlabeled:dir ioctl;

@@ -73,3 +73,9 @@ type knox_kap_device, dev_type;
 
 # Private directory for the Samsung root helpers' /data sockets.
 type sec_roothelper_data_file, file_type, data_file_type, core_data_file_type;
+
+# /proc/deferred_initcalls is read by wifiloader to kick deferred initcalls.
+type sec_roothelper_proc, fs_type, proc_type;
+
+# /proc/btwrite and /proc/lpm, written by the Bluetooth HAL.
+type sec_bluetooth_proc, fs_type, proc_type;

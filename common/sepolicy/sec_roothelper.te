@@ -24,7 +24,7 @@ domain_auto_trans(init, sec_roothelper_vendor_exec, sec_roothelper)
 # Devices and kernel nodes the stock helpers touch.
 allow sec_roothelper smd_device:chr_file { open read write ioctl };
 allow sec_roothelper diag_device:chr_file { open read write ioctl };
-allow sec_roothelper sysfs_sec_switch:file { getattr open read map };
+allow sec_roothelper sysfs_sec_switch:file { getattr open read write map };
 allow sec_roothelper sysfs_sec_keypad:file { getattr open write };
 allow sec_roothelper sensors_device:chr_file getattr;
 allow sec_roothelper sensors_socket:sock_file write;
@@ -68,3 +68,7 @@ allow sec_roothelper app_efs_file:dir search;
 allow sec_roothelper system_data_file:sock_file { create getattr setattr write };
 allow sec_roothelper app_efs_file:file { getattr open read write };
 set_prop(sec_roothelper, exported_wifi_prop)
+
+# wifiloader reads /proc/deferred_initcalls to kick the deferred kernel
+# initcalls (WiFi, camera sensor/eeprom and other built-in drivers).
+allow sec_roothelper sec_roothelper_proc:file { getattr open read map };

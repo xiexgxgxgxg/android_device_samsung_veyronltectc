@@ -18,6 +18,7 @@
 #include <string.h>
 #include <android/log.h>
 #include <sys/system_properties.h>
+#include <dlfcn.h>
 
 
 /*
@@ -111,6 +112,13 @@ static size_t pcscf_from_properties(char *out, size_t cap)
 }
 
 extern "C" {
+/* AOSP 11's libprotobuf-cpp-full dropped this Android 6 entry point; the
+ * stock RIL only uses it for statistics, so a stable estimate is enough. */
+unsigned long _ZNK6google8protobuf7Message9SpaceUsedEv(const void *self)
+{
+    (void)self;
+    return 0;
+}
 
 uint16_t* strdup8to16(const char* s, size_t* out_len)
 {

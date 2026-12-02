@@ -12,7 +12,7 @@ allow mm-qcamerad sysfs:file { open read };
 allow mm-qcamerad sec_camera_prop:file { read open getattr map };
 allow mm-qcamerad sec_camera_prop:property_service set;
 
-allow mm-qcamerad camera_data_file:dir { add_name remove_name write };
+allow mm-qcamerad camera_data_file:dir { open read add_name remove_name write };
 
 
 allow mm-qcamerad camera_prop:file { getattr open read map };
