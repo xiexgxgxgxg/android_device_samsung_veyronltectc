@@ -15,26 +15,27 @@ service ril-daemon /vendor/bin/hw/rild -l "/vendor/lib64/libsec-ril.so"
     user root
     seclabel u:r:radio:s0
     stdio_to_kmsg
-    # The stock 6.0.1 vendor RIL library needs two things A11 no longer ships:
-    # strdup8to16()/strdup16to8() from the old libutils (see
-    # rildshim/ril_compat_shim.cpp) and the 2.x protobuf (Message::SpaceUsed).
-    # Preload them so the vendor library binds to these instead of the A11
-    # system libraries, without touching libutils/protobuf for the rest of
-    # the system.
-    setenv LD_PRELOAD /vendor/lib64/libril_compat_shim.so:/vendor/lib64/libprotobuf-cpp-full-2x.so
+    # The stock 6.0.1 vendor RIL library needs strdup8to16()/strdup16to8()
+    # from the old libutils and the 2.x protobuf ABI.  Do NOT rely on
+    # LD_PRELOAD for that: the preload never reaches this vendor process (the
+    # camera HALs hit the same wall), which silently left the compatibility
+    # shim - including the 536-byte RIL_CardStatus_v6 repack - out of the
+    # process and made the framework see an absent SIM.  rild now declares
+    # both libraries as DT_NEEDED entries itself (see
+    # hardware/ril/rild/Android.mk), which is also what puts the shim ahead of
+    # libril.so so its RIL_onRequestComplete() interposition takes effect.
     group radio cache inet misc audio log system drmrpc vpn readproc wakelock
     socket sap_uim_socket1 stream 660 bluetooth bluetooth
 
 # Second RIL instance: this board is dual SIM (the stock ROM ran the RIL in
 # dsds mode with a second instance for slot 2).  It needs exactly the same
-# environment as slot 1 above - root without a capabilities line, an explicit
-# seclabel and the compatibility shim preloaded.
+# environment as slot 1 above - root without a capabilities line and an
+# explicit seclabel.
 service ril-daemon1 /vendor/bin/hw/rild -c 2 -l "/vendor/lib64/libsec-ril.so"
     class main
     user root
     seclabel u:r:radio:s0
     stdio_to_kmsg
-    setenv LD_PRELOAD /vendor/lib64/libril_compat_shim.so:/vendor/lib64/libprotobuf-cpp-full-2x.so
     group radio cache inet misc audio log system drmrpc vpn readproc wakelock
 
 # QMUX must be in multiple groups to support external process connections
