@@ -61,5 +61,8 @@ apply system/sepolicy              "$P/0040-sepolicy-w2017-plat.patch"
 apply packages/modules/NetworkStack \
                                    "$P/0041-packages-modules-networkstack-tcp-socket-tracker-align.patch"
 apply hardware/interfaces          "$P/0042-camera-provider-retry-camera-info.patch"
+apply hardware/ril                 "$P/0043-hardware-ril-rild-load-compat-shim.patch"
+apply system/sepolicy              "$P/0044-sepolicy-user-build-neverallow-fixes.patch"
+apply system/sepolicy              "$P/0045-sepolicy-init-execute-system-file-helpers.patch"
 
 echo "all patches applied"

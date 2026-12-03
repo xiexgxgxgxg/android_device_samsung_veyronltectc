@@ -386,3 +386,58 @@ background; no `com.android.wallpaper` crash.
 
 Apply:
     (cd packages/apps/WallpaperPicker2 && git apply ../../device/samsung/veyronltectc/patches/0039-packages-apps-wallpaperpicker2-preview-background-clip.patch)
+
+## 0043-hardware-ril-rild-load-compat-shim.patch (2026-12-03)
+
+`hardware/ril`, `rild`: the stock Samsung 6.0.1 `libsec-ril.so` this device
+ships needs the compatibility shim from `rildshim/` loaded *before*
+`libril.so`.  The shim interposes `RIL_onRequestComplete()` to repack the
+vendor's 536-byte `RIL_CardStatus_v6` into AOSP's 408-byte structure (and to
+trim the vendor's longer registration/operator arrays); if it loses the symbol
+lookup to `libril`, every `RIL_REQUEST_GET_SIM_STATUS` comes back as
+`INVALID_RESPONSE` and the framework reports an absent SIM.
+
+init cannot do this with `LD_PRELOAD`: the service runs in its own SELinux
+domain, the kernel sets `AT_SECURE` on the domain transition (init carries
+`neverallow` on `process noatsecure`) and bionic ignores `LD_PRELOAD` for
+`AT_SECURE` processes.
+
+The patch adds `libril_compat_shim` to rild's `LOCAL_SHARED_LIBRARIES` ahead of
+`libril` and anchors one of its symbols in `rild.c` so the `DT_NEEDED` entry
+survives `--as-needed`.  DT_NEEDED order is link order, which is what puts the
+shim's `RIL_onRequestComplete()` ahead of libril's in the global lookup scope.
+The shim must also be a `DT_NEEDED` of `libsec-ril.so` itself, otherwise it is
+loaded into rild's local group only and is not visible to a library rild
+`dlopen()`s later.
+
+Verified on the device: `gsm.sim.state=LOADED,ABSENT`,
+`gsm.operator.numeric=46011`, `RILSHIM: card status repacked: state=1 apps=1`.
+
+Apply:
+    (cd hardware/ril && git apply ../../device/samsung/veyronltectc/patches/0043-hardware-ril-rild-load-compat-shim.patch)
+
+## 0044-sepolicy-user-build-neverallow-fixes.patch (2026-12-03)
+
+`system/sepolicy`: make the policy buildable and correct for a `user`
+(`ro.debuggable=0`) product with these Samsung 6.0.1 vendor daemons:
+
+* exclude `vendor_init` from the `sys_rawio` neverallow (its rc writes sysfs);
+* scope the `netd`/`dnsresolver` `find` neverallows to `coredomain` so the
+  stock Qualcomm `netmgrd` can talk to netd;
+* the remaining neverallow/whitelist adjustments this device needs.
+
+The `storaged`/`system_suspend` hunks live in 0040, so this patch excludes
+those four files to stay applicable after it.
+
+Apply:
+    (cd system/sepolicy && git apply ../../device/samsung/veyronltectc/patches/0044-sepolicy-user-build-neverallow-fixes.patch)
+
+## 0045-sepolicy-init-execute-system-file-helpers.patch (2026-12-03)
+
+`system/sepolicy`, `public/init.te`: allow `init` to execute the stock
+Samsung RIL helper daemons (`ddexe`, `smdexe`, `connfwexe`) that live in
+`/system/bin` as `system_file` and are started with `seclabel u:r:init:s0`.
+Without it init cannot exec them and the RIL never registers with the modem.
+
+Apply:
+    (cd system/sepolicy && git apply ../../device/samsung/veyronltectc/patches/0045-sepolicy-init-execute-system-file-helpers.patch)

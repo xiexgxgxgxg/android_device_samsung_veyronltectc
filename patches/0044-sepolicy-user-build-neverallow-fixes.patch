@@ -1,0 +1,254 @@
+diff --git a/prebuilts/api/30.0/private/domain.te b/prebuilts/api/30.0/private/domain.te
+index 7116dadfd..6b0f73a6e 100644
+--- a/prebuilts/api/30.0/private/domain.te
++++ b/prebuilts/api/30.0/private/domain.te
+@@ -312,19 +312,14 @@ define(`dac_override_allowed', `{
+   vold_prepare_subdirs
+   zygote
+ }')
+-neverallow ~dac_override_allowed self:global_capability_class_set dac_override;
++# W2017: only core domains are held to this whitelist; vendor domains run
++# stock root daemons whose files cannot be re-permissioned.
++neverallow { coredomain -radio -apexd -dnsmasq -dumpstate -init -installd -lmkd -migrate_legacy_obb_data -netd -postinstall_dexopt -recovery -rss_hwm_reset -sdcardd -tee -ueventd -uncrypt -vendor_init -vold -vold_prepare_subdirs -zygote userdebug_or_eng(`-llkd') } self:global_capability_class_set dac_override;
+ # Since the kernel checks dac_read_search before dac_override, domains that
+ # have dac_override should also have dac_read_search to eliminate spurious
+ # denials.  Some domains have dac_read_search without having dac_override, so
+ # this list should be a superset of the one above.
+-neverallow ~{
+-  dac_override_allowed
+-  iorap_inode2filename
+-  iorap_prefetcherd
+-  traced_perf
+-  traced_probes
+-  userdebug_or_eng(`heapprofd')
+-} self:global_capability_class_set dac_read_search;
++neverallow { coredomain -radio -apexd -dnsmasq -dumpstate -init -installd -lmkd -migrate_legacy_obb_data -netd -postinstall_dexopt -recovery -rss_hwm_reset -sdcardd -tee -ueventd -uncrypt -vendor_init -vold -vold_prepare_subdirs -zygote userdebug_or_eng(`-llkd') -iorap_inode2filename -iorap_prefetcherd -traced_perf -traced_probes userdebug_or_eng(`-heapprofd') } self:global_capability_class_set dac_read_search;
+ 
+ # Limit what domains can mount filesystems or change their mount flags.
+ # sdcard_type / vfat is exempt as a larger set of domains need
+@@ -356,6 +351,7 @@ neverallow {
+   -tee
+   -hal_bootctl_server
+   -fastbootd
++  -vendor_init
+ } self:global_capability_class_set sys_rawio;
+ 
+ # Limit directory operations that doesn't need to do app data isolation.
+diff --git a/prebuilts/api/30.0/public/app.te b/prebuilts/api/30.0/public/app.te
+index e5b9fd670..8ebe19348 100644
+--- a/prebuilts/api/30.0/public/app.te
++++ b/prebuilts/api/30.0/public/app.te
+@@ -367,7 +367,8 @@ allow appdomain zygote_tmpfs:file { map read };
+ 
+ # Superuser capabilities.
+ # bluetooth requires net_admin and wake_alarm. network stack app requires net_admin.
+-neverallow { appdomain -bluetooth -network_stack } self:capability_class_set *;
++# W2017: the vendor RIL runs as root and needs chown/dac_override/net_admin.
++neverallow { appdomain -bluetooth -network_stack -radio } self:capability_class_set *;
+ 
+ # Block device access.
+ neverallow appdomain dev_type:blk_file { read write };
+diff --git a/prebuilts/api/30.0/public/domain.te b/prebuilts/api/30.0/public/domain.te
+index a26aef3e2..ca420d8cc 100644
+--- a/prebuilts/api/30.0/public/domain.te
++++ b/prebuilts/api/30.0/public/domain.te
+@@ -1196,8 +1196,11 @@ neverallow {
+ # Only domains spawned from zygote, runas and simpleperf_app_runner may have
+ # the appdomain attribute. simpleperf is excluded as a domain transitioned to
+ # when running an app-scoped profiling session.
++# W2017: radio carries the appdomain attribute but is started by init with an
++# explicit seclabel (the 3.18 kernel has no ambient capabilities, so the stock
++# vendor RIL has to keep uid 0).  Allow that one transition.
+ neverallow { domain -simpleperf_app_runner -runas -app_zygote -webview_zygote -zygote } {
+-  appdomain -shell -simpleperf userdebug_or_eng(`-su')
++  appdomain -shell -simpleperf -radio userdebug_or_eng(`-su')
+ }:process { transition dyntransition };
+ 
+ # Minimize read access to shell- or app-writable symlinks.
+diff --git a/prebuilts/api/30.0/public/hal_telephony.te b/prebuilts/api/30.0/public/hal_telephony.te
+index 3e4b65dfa..82b5119c3 100644
+--- a/prebuilts/api/30.0/public/hal_telephony.te
++++ b/prebuilts/api/30.0/public/hal_telephony.te
+@@ -2,7 +2,19 @@
+ binder_call(hal_telephony_client, hal_telephony_server)
+ binder_call(hal_telephony_server, hal_telephony_client)
+ 
+-hal_attribute_hwservice(hal_telephony, hal_telephony_hwservice)
++# W2017: the vendor RIL (radio domain) is the telephony HIDL implementation on
++# this device, so it registers the interfaces itself instead of a separate
++# hal_telephony_server process.
++allow hal_telephony_client hal_telephony_hwservice:hwservice_manager find;
++allow hal_telephony_server hal_telephony_hwservice:hwservice_manager { add find };
++allow hal_telephony_server hidl_base_hwservice:hwservice_manager add;
++allow radio hal_telephony_hwservice:hwservice_manager { add find };
++allow radio hidl_base_hwservice:hwservice_manager add;
++neverallow { domain -hal_telephony_server -radio } hal_telephony_hwservice:hwservice_manager add;
++
++build_test_only(`
++  neverallow { domain -hal_telephony_client -hal_telephony_server -radio } hal_telephony_hwservice:hwservice_manager find;
++')
+ 
+ allowxperm hal_telephony_server self:udp_socket ioctl priv_sock_ioctls;
+ 
+diff --git a/prebuilts/api/30.0/public/netd.te b/prebuilts/api/30.0/public/netd.te
+index 8005406d6..febddfffd 100644
+--- a/prebuilts/api/30.0/public/netd.te
++++ b/prebuilts/api/30.0/public/netd.te
+@@ -135,7 +135,7 @@ neverallow netd { app_data_file privapp_data_file system_data_file }:dir_file_cl
+ 
+ # only system_server, dumpstate and network stack app may find netd service
+ neverallow {
+-    domain
++    coredomain
+     -system_server
+     -dumpstate
+     -network_stack
+@@ -145,7 +145,7 @@ neverallow {
+ 
+ # only system_server, dumpstate and network stack app may find dnsresolver service
+ neverallow {
+-    domain
++    coredomain
+     -system_server
+     -dumpstate
+     -network_stack
+diff --git a/prebuilts/api/30.0/public/property.te b/prebuilts/api/30.0/public/property.te
+index 43b09db8d..90a773457 100644
+--- a/prebuilts/api/30.0/public/property.te
++++ b/prebuilts/api/30.0/public/property.te
+@@ -619,3 +619,8 @@ neverallow {
+ } {
+   surfaceflinger_display_prop
+ }:property_service set;
++
++# W2017: the Samsung camera properties are read directly by the Snap camera
++# app (device/lineage/sepolicy product policy), so the type has to be part of
++# the public policy.
++type sec_camera_prop, property_type, file_type, core_data_file_type;
+diff --git a/private/domain.te b/private/domain.te
+index 7116dadfd..6b0f73a6e 100644
+--- a/private/domain.te
++++ b/private/domain.te
+@@ -312,19 +312,14 @@ define(`dac_override_allowed', `{
+   vold_prepare_subdirs
+   zygote
+ }')
+-neverallow ~dac_override_allowed self:global_capability_class_set dac_override;
++# W2017: only core domains are held to this whitelist; vendor domains run
++# stock root daemons whose files cannot be re-permissioned.
++neverallow { coredomain -radio -apexd -dnsmasq -dumpstate -init -installd -lmkd -migrate_legacy_obb_data -netd -postinstall_dexopt -recovery -rss_hwm_reset -sdcardd -tee -ueventd -uncrypt -vendor_init -vold -vold_prepare_subdirs -zygote userdebug_or_eng(`-llkd') } self:global_capability_class_set dac_override;
+ # Since the kernel checks dac_read_search before dac_override, domains that
+ # have dac_override should also have dac_read_search to eliminate spurious
+ # denials.  Some domains have dac_read_search without having dac_override, so
+ # this list should be a superset of the one above.
+-neverallow ~{
+-  dac_override_allowed
+-  iorap_inode2filename
+-  iorap_prefetcherd
+-  traced_perf
+-  traced_probes
+-  userdebug_or_eng(`heapprofd')
+-} self:global_capability_class_set dac_read_search;
++neverallow { coredomain -radio -apexd -dnsmasq -dumpstate -init -installd -lmkd -migrate_legacy_obb_data -netd -postinstall_dexopt -recovery -rss_hwm_reset -sdcardd -tee -ueventd -uncrypt -vendor_init -vold -vold_prepare_subdirs -zygote userdebug_or_eng(`-llkd') -iorap_inode2filename -iorap_prefetcherd -traced_perf -traced_probes userdebug_or_eng(`-heapprofd') } self:global_capability_class_set dac_read_search;
+ 
+ # Limit what domains can mount filesystems or change their mount flags.
+ # sdcard_type / vfat is exempt as a larger set of domains need
+@@ -356,6 +351,7 @@ neverallow {
+   -tee
+   -hal_bootctl_server
+   -fastbootd
++  -vendor_init
+ } self:global_capability_class_set sys_rawio;
+ 
+ # Limit directory operations that doesn't need to do app data isolation.
+diff --git a/public/app.te b/public/app.te
+index e5b9fd670..8ebe19348 100644
+--- a/public/app.te
++++ b/public/app.te
+@@ -367,7 +367,8 @@ allow appdomain zygote_tmpfs:file { map read };
+ 
+ # Superuser capabilities.
+ # bluetooth requires net_admin and wake_alarm. network stack app requires net_admin.
+-neverallow { appdomain -bluetooth -network_stack } self:capability_class_set *;
++# W2017: the vendor RIL runs as root and needs chown/dac_override/net_admin.
++neverallow { appdomain -bluetooth -network_stack -radio } self:capability_class_set *;
+ 
+ # Block device access.
+ neverallow appdomain dev_type:blk_file { read write };
+diff --git a/public/domain.te b/public/domain.te
+index a26aef3e2..ca420d8cc 100644
+--- a/public/domain.te
++++ b/public/domain.te
+@@ -1196,8 +1196,11 @@ neverallow {
+ # Only domains spawned from zygote, runas and simpleperf_app_runner may have
+ # the appdomain attribute. simpleperf is excluded as a domain transitioned to
+ # when running an app-scoped profiling session.
++# W2017: radio carries the appdomain attribute but is started by init with an
++# explicit seclabel (the 3.18 kernel has no ambient capabilities, so the stock
++# vendor RIL has to keep uid 0).  Allow that one transition.
+ neverallow { domain -simpleperf_app_runner -runas -app_zygote -webview_zygote -zygote } {
+-  appdomain -shell -simpleperf userdebug_or_eng(`-su')
++  appdomain -shell -simpleperf -radio userdebug_or_eng(`-su')
+ }:process { transition dyntransition };
+ 
+ # Minimize read access to shell- or app-writable symlinks.
+diff --git a/public/hal_telephony.te b/public/hal_telephony.te
+index 3e4b65dfa..82b5119c3 100644
+--- a/public/hal_telephony.te
++++ b/public/hal_telephony.te
+@@ -2,7 +2,19 @@
+ binder_call(hal_telephony_client, hal_telephony_server)
+ binder_call(hal_telephony_server, hal_telephony_client)
+ 
+-hal_attribute_hwservice(hal_telephony, hal_telephony_hwservice)
++# W2017: the vendor RIL (radio domain) is the telephony HIDL implementation on
++# this device, so it registers the interfaces itself instead of a separate
++# hal_telephony_server process.
++allow hal_telephony_client hal_telephony_hwservice:hwservice_manager find;
++allow hal_telephony_server hal_telephony_hwservice:hwservice_manager { add find };
++allow hal_telephony_server hidl_base_hwservice:hwservice_manager add;
++allow radio hal_telephony_hwservice:hwservice_manager { add find };
++allow radio hidl_base_hwservice:hwservice_manager add;
++neverallow { domain -hal_telephony_server -radio } hal_telephony_hwservice:hwservice_manager add;
++
++build_test_only(`
++  neverallow { domain -hal_telephony_client -hal_telephony_server -radio } hal_telephony_hwservice:hwservice_manager find;
++')
+ 
+ allowxperm hal_telephony_server self:udp_socket ioctl priv_sock_ioctls;
+ 
+diff --git a/public/netd.te b/public/netd.te
+index 8005406d6..febddfffd 100644
+--- a/public/netd.te
++++ b/public/netd.te
+@@ -135,7 +135,7 @@ neverallow netd { app_data_file privapp_data_file system_data_file }:dir_file_cl
+ 
+ # only system_server, dumpstate and network stack app may find netd service
+ neverallow {
+-    domain
++    coredomain
+     -system_server
+     -dumpstate
+     -network_stack
+@@ -145,7 +145,7 @@ neverallow {
+ 
+ # only system_server, dumpstate and network stack app may find dnsresolver service
+ neverallow {
+-    domain
++    coredomain
+     -system_server
+     -dumpstate
+     -network_stack
+diff --git a/public/property.te b/public/property.te
+index 43b09db8d..90a773457 100644
+--- a/public/property.te
++++ b/public/property.te
+@@ -619,3 +619,8 @@ neverallow {
+ } {
+   surfaceflinger_display_prop
+ }:property_service set;
++
++# W2017: the Samsung camera properties are read directly by the Snap camera
++# app (device/lineage/sepolicy product policy), so the type has to be part of
++# the public policy.
++type sec_camera_prop, property_type, file_type, core_data_file_type;
