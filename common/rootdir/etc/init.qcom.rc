@@ -508,6 +508,11 @@ on property:persist.vendor.ssr.enable_ramdumps=0
 
 on property:sys.boot_completed=1
     write /dev/kmsg "Boot completed "
+    # The bauth fingerprint HAL stores metadata/templates in /data/biometrics.
+    # This trigger is after vold has mounted /data; the on boot trigger can
+    # still race the data mount on a freshly formatted device.
+    mkdir /data/biometrics 0770 system system
+    restorecon_recursive /data/biometrics
     # The 6.0.1 camera daemon probes the kernel camera subdevices when it
     # starts and reads their names from the media topology.  Starting it from
     # class hal (right after the kernel comes up) races with that topology and

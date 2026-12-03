@@ -58,3 +58,11 @@ allow init smd_device:chr_file { getattr open read write ioctl };
 allow init sensors_device:chr_file getattr;
 allow init sensors_socket:sock_file write;
 allow init sensors:unix_stream_socket connectto;
+
+# The bauth fingerprint HAL stores its metadata/templates in /data/biometrics.
+# init.qcom.rc creates that directory, but init only has mounton on the /data
+# root types by default; without add_name the mkdir fails with EACCES even
+# though the boot trigger runs.  The neverallow for system_data_root_file
+# explicitly excludes init, so these allows are permitted.
+allow init system_data_root_file:dir { search write add_name };
+allow init system_data_file:dir { search write add_name };
