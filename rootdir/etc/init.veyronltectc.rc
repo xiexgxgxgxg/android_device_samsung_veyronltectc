@@ -209,3 +209,15 @@ service start_hci_filter /system/bin/wcnss_filter
     user bluetooth
     group bluetooth
     disabled
+
+# The bauth fingerprint HAL stores its metadata/templates in /data/biometrics.
+# The on post-fs-data block in init.qcom.rc runs before vold has mounted
+# /data on a freshly formatted device, so its mkdir can fail with ENOENT.
+# Create the directory again once /data is definitely available.
+on boot
+    mkdir /data/biometrics 0770 system system
+    restorecon_recursive /data/biometrics
+
+on property:sys.boot_completed=1
+    mkdir /data/biometrics 0770 system system
+    restorecon_recursive /data/biometrics
