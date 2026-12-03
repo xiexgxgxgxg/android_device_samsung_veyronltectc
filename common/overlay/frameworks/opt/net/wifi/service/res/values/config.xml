@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     W2017: the BCM4358 firmware/driver combination does not support WPA3-SAE
+     (wpa_supplicant masks WPA_KEY_MGMT_SAE off because the driver does not
+     advertise WPA_DRIVER_FLAGS_SAE), but the legacy Wi-Fi HAL reports the
+     feature set as -1, so the framework believes SAE is available.
+
+     With the AOSP default (true), a WPA2 saved network whose AP advertises
+     PSK+SAE (a WPA2/WPA3 transition AP) is rewritten to SAE-only in
+     ClientModeImpl.updateWifiConfigOnStartConnection().  wpa_supplicant then
+     has no usable AKM and aborts before association:
+
+        W/wpa_supplicant: wlan0: WPA: Failed to select authenticated key
+        management type
+
+     Keep the framework from upgrading to SAE; plain WPA2-PSK still works.
+-->
+<resources>
+    <bool name="config_wifiSaeUpgradeEnabled">false</bool>
+</resources>
