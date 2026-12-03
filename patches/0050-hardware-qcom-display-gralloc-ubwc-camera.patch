@@ -1,0 +1,36 @@
+diff --git a/gralloc/gr_allocator.cpp b/gralloc/gr_allocator.cpp
+index 6aff3acd1d..e6241a5880 100644
+--- a/gralloc/gr_allocator.cpp
++++ b/gralloc/gr_allocator.cpp
+@@ -206,6 +206,17 @@ int Allocator::GetImplDefinedFormat(gralloc1_producer_usage_t prod_usage,
+       format == HAL_PIXEL_FORMAT_YCbCr_420_888) {
+     if (prod_usage & GRALLOC1_PRODUCER_USAGE_PRIVATE_ALLOC_UBWC) {
+       gr_format = HAL_PIXEL_FORMAT_YCbCr_420_SP_VENUS_UBWC;
++    } else if ((format == HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED) &&
++               (prod_usage & GRALLOC1_PRODUCER_USAGE_CAMERA) &&
++               (cons_usage & GRALLOC1_CONSUMER_USAGE_VIDEO_ENCODER)) {
++      /* W2017: the 6.0.1 camera HAL always programs the ISP/CPP to write
++       * UBWC-compressed NV12, no matter which format the buffer was
++       * allocated with.  The recording surface goes camera -> hardware
++       * encoder, so hand both sides a UBWC buffer (Venus is told about
++       * the UBWC layout by libOmxVenc).  A linear NV12 allocation here
++       * makes the encoder read the compressed tiles as linear luma and
++       * produces green striped garbage. */
++      gr_format = HAL_PIXEL_FORMAT_YCbCr_420_SP_VENUS_UBWC;
+     } else if (cons_usage & GRALLOC1_CONSUMER_USAGE_VIDEO_ENCODER) {
+       gr_format = HAL_PIXEL_FORMAT_NV12_ENCODEABLE;  // NV12
+     } else if (cons_usage & GRALLOC1_CONSUMER_USAGE_CAMERA) {
+@@ -219,7 +230,12 @@ int Allocator::GetImplDefinedFormat(gralloc1_producer_usage_t prod_usage,
+       if (format == HAL_PIXEL_FORMAT_YCbCr_420_888) {
+         gr_format = HAL_PIXEL_FORMAT_NV21_ZSL;  // NV21
+       } else {
+-        gr_format = HAL_PIXEL_FORMAT_YCbCr_420_SP_VENUS;  // NV12 preview
++        /* The 6.0.1 camera HAL programs the ISP to write UBWC-compressed
++         * NV12 for IMPLEMENTATION_DEFINED camera buffers (the buffer starts
++         * with UBWC tile metadata).  Allocating a plain "Venus" linear
++         * buffer makes the display read compressed data as linear ->
++         * green/garbled preview.  Allocate UBWC so both sides agree. */
++        gr_format = HAL_PIXEL_FORMAT_YCbCr_420_SP_VENUS_UBWC;
+       }
+     } else if (cons_usage & GRALLOC1_CONSUMER_USAGE_HWCOMPOSER) {
+       // XXX: If we still haven't set a format, default to RGBA8888

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Apply the device-specific AOSP patches (0001-0019) to a fresh Lineage tree.
+# Apply the device-specific AOSP patches (0001-0051) to a fresh Lineage tree.
 # Idempotent: a patch that is already applied is skipped.
 set -e
 
@@ -64,5 +64,13 @@ apply hardware/interfaces          "$P/0042-camera-provider-retry-camera-info.pa
 apply hardware/ril                 "$P/0043-hardware-ril-rild-load-compat-shim.patch"
 apply system/sepolicy              "$P/0044-sepolicy-user-build-neverallow-fixes.patch"
 apply system/sepolicy              "$P/0045-sepolicy-init-execute-system-file-helpers.patch"
+apply hardware/qcom/media          "$P/0046-hardware-qcom-media-vdec-debug-instrumentation.patch"
+apply packages/apps/Snap           "$P/0047-packages-apps-snap-camera-error-retry.patch"
+apply system/bt                    "$P/0048-system-bt-hci-command-timeout-and-retry.patch"
+apply art                          "$P/0049-art-jit-single-view-rwx-code-cache.patch"
+apply hardware/qcom-caf/msm8996/display \
+                                   "$P/0050-hardware-qcom-display-gralloc-ubwc-camera.patch"
+apply hardware/qcom-caf/msm8996/media \
+                                   "$P/0051-hardware-qcom-media-venc-ubwc-nv12.patch"
 
 echo "all patches applied"

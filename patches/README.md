@@ -441,3 +441,70 @@ Without it init cannot exec them and the RIL never registers with the modem.
 
 Apply:
     (cd system/sepolicy && git apply ../../device/samsung/veyronltectc/patches/0045-sepolicy-init-execute-system-file-helpers.patch)
+
+## 0046-hardware-qcom-media-vdec-debug-instrumentation.patch (2026-12-03)
+
+`hardware/qcom/media`: `VIDCDBG` `ALOGE()` tracing in `use_output_buffer()`
+(port, bytes, native-handle fd/size, prepared plane fds) and
+`allocate_input_buffer()`.  This was used to chase the AVC decoder buffer
+hand-off on the 3.18 kernel and is kept only so the tree matches the shipped
+image; drop this patch for a release build, it logs once per buffer.
+
+Apply:
+    (cd hardware/qcom/media && git apply ../../device/samsung/veyronltectc/patches/0046-hardware-qcom-media-vdec-debug-instrumentation.patch)
+
+## 0047-packages-apps-snap-camera-error-retry.patch (2026-12-03)
+
+`packages/apps/Snap`: the wrapped 6.0.1 camera HAL sometimes fails the stream
+link of the first session after a previous one was torn down
+(`mct_module_link` isp/pproc fails, `QCamera3HWI` reports an unknown error),
+which used to close the app.  Restart the camera activity once (rate limited
+to one retry per 10 s, never for the thermal-shutdown error) instead of
+giving up, and retry `Camera.open()` a few times in `PhotoModule`.
+
+Apply:
+    (cd packages/apps/Snap && git apply ../../device/samsung/veyronltectc/patches/0047-packages-apps-snap-camera-error-retry.patch)
+
+## 0048-system-bt-hci-command-timeout-and-retry.patch (2026-12-03)
+
+`system/bt`: the stock Samsung controller firmware runs vendor command
+`0xfd5b` while handling the first connection / link key and, while it is busy,
+does not answer `HCI_Delete_Stored_Link_Key` within the 2 s pending-command
+timeout; the stack then aborts ("hci_timeout_abort restarting the Bluetooth
+process").  Raise the timeout to 5 s and re-send the pending command once when
+the controller was still in low-power mode (Samsung bluesleep wake race)
+instead of restarting Bluetooth.
+
+Apply:
+    (cd system/bt && git apply ../../device/samsung/veyronltectc/patches/0048-system-bt-hci-command-timeout-and-retry.patch)
+
+## 0049-art-jit-single-view-rwx-code-cache.patch (2026-12-03)
+
+`art`: this 3.18 kernel has neither `memfd` sealing nor the dual-view
+(`PROT_READ` alias + `PROT_EXEC` alias) executable memory that the AOSP 11 JIT
+expects, so `jit_code_cache.cc` failed to allocate its code cache and the
+runtime fell back to interpreter-only.  Use a single `PROT_READ|PROT_WRITE|
+PROT_EXEC` view on this kernel and keep the dual-view path everywhere else.
+
+Apply:
+    (cd art && git apply ../device/samsung/veyronltectc/patches/0049-art-jit-single-view-rwx-code-cache.patch)
+
+## 0050-hardware-qcom-display-gralloc-ubwc-camera.patch (2026-12-03)
+
+`hardware/qcom-caf/msm8996/display`: the wrapped 6.0.1 camera HAL asks for
+UBWC (tiled/compressed) buffers through the old `gralloc` flags; teach
+`gr_allocator` to keep the UBWC flag set for those gralloc1 allocations so the
+camera HAL and the display/GPU stack agree on the buffer layout.
+
+Apply:
+    (cd hardware/qcom-caf/msm8996/display && git apply ../../../device/samsung/veyronltectc/patches/0050-hardware-qcom-display-gralloc-ubwc-camera.patch)
+
+## 0051-hardware-qcom-media-venc-ubwc-nv12.patch (2026-12-03)
+
+`hardware/qcom-caf/msm8996/media`: the Venus encoder received the camera
+HAL's UBWC buffers but treated them as plain NV12, producing corrupted video.
+Mark them as `NV12_UBWC`, which is what `gr_allocator` actually handed out
+(see 0050).
+
+Apply:
+    (cd hardware/qcom-caf/msm8996/media && git apply ../../../device/samsung/veyronltectc/patches/0051-hardware-qcom-media-venc-ubwc-nv12.patch)

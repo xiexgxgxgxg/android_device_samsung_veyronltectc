@@ -1,0 +1,21 @@
+diff --git a/mm-video-v4l2/vidc/venc/src/video_encoder_device_v4l2.cpp b/mm-video-v4l2/vidc/venc/src/video_encoder_device_v4l2.cpp
+index 2d097b3c5..be8c5e7d4 100644
+--- a/mm-video-v4l2/vidc/venc/src/video_encoder_device_v4l2.cpp
++++ b/mm-video-v4l2/vidc/venc/src/video_encoder_device_v4l2.cpp
+@@ -4202,7 +4202,15 @@ bool venc_dev::venc_empty_buf(void *buffer, void *pmem_data_buf, unsigned index,
+                         fmt.type = V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE;
+ 
+                         bool isUBWC = (handle->flags & private_handle_t::PRIV_FLAGS_UBWC_ALIGNED) && is_gralloc_source_ubwc;
+-                        if (handle->format == HAL_PIXEL_FORMAT_NV12_ENCODEABLE) {
++                        if (handle->format == HAL_PIXEL_FORMAT_YCbCr_420_SP_VENUS_UBWC) {
++                            /* W2017: the 6.0.1 camera HAL writes UBWC-compressed
++                             * NV12.  Tell Venus the buffer carries UBWC tile
++                             * metadata, otherwise it reads the compressed data
++                             * as linear NV12 (green striped garbage). */
++                            m_sVenc_cfg.inputformat = V4L2_PIX_FMT_NV12_UBWC;
++                            isUBWC = true;
++                            DEBUG_PRINT_HIGH("ENC_CONFIG: Input Color = NV12 Venus UBWC");
++                        } else if (handle->format == HAL_PIXEL_FORMAT_NV12_ENCODEABLE) {
+                             m_sVenc_cfg.inputformat = isUBWC ? V4L2_PIX_FMT_NV12_UBWC : V4L2_PIX_FMT_NV12;
+                             DEBUG_PRINT_HIGH("ENC_CONFIG: Input Color = NV12 %s", isUBWC ? "UBWC" : "Linear");
+                         } else if (handle->format == HAL_PIXEL_FORMAT_RGBA_8888) {
