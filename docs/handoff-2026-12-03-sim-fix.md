@@ -178,6 +178,32 @@ m -j36 bacon
 | `device/samsung/veyronltectc` | `f7a406e` | 删掉 rild 的无效 LD_PRELOAD |
 | `device/samsung/veyronltectc` | `7399a49` | LPM 充电 shim 改 DT_NEEDED + `tools/patch_lpm_shim.sh` |
 
+## 七之二、提交与补丁（2026-12-03 复核）
+
+所有改动已推到对应远端（`mine` / `origin` = `github.com:xiexgxgxgxg/...`），
+远端 head 与本地一致：
+
+| 仓库 | 远端 | 本地 HEAD |
+|---|---|---|
+| `device/samsung/veyronltectc` | `mine/lineage-18.1` | 见 `git log` |
+| `vendor/samsung/veyronltectc` | `mine/lineage-18.1` | `b0fdfc4` |
+| `hardware/samsung` | `origin/lineage-18.1` | `d9cb17d` |
+| `kernel/samsung/msm8996` | `mine/lineage-18.1` | `3a8aab89e` |
+
+**不在我们远端仓库里的平台侧改动**（`hardware/ril`、`system/sepolicy`、
+`art`、`hardware/qcom-caf/msm8996/{display,media}`、`frameworks/*`、
+`system/{core,bt,netd,libhidl}`、`packages/apps/*`、`vendor/apn`、
+`external/wpa_supplicant_8` 等）全部以 patch 形式落在
+`device/samsung/veyronltectc/patches/`（0001-0051），由
+`patches/apply-patches.sh` 应用到干净树；`patches/README.md` 里有每个补丁的
+英文说明。
+
+本轮新增：`0043`(rild 先加载 shim) `0044` `0045`(sepolicy) `0046`(vdec 调试日志)
+`0047`(Snap 相机重试) `0048`(BT 超时/重发) `0049`(art JIT RWX) `0050` `0051`(相机 UBWC)。
+
+复核方法：把补丁应用到 pristine checkout 后与真实树逐文件比对；
+反向 `git apply --check` 每个补丁也都能通过（说明补丁与树完全一致）。
+
 ## 八、索引
 | 内容 | 路径 |
 |---|---|
