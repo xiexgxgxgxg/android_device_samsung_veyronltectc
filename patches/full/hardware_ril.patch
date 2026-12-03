@@ -1,0 +1,49 @@
+diff --git a/rild/Android.mk b/rild/Android.mk
+index 55f2a18..fccb9e4 100644
+--- a/rild/Android.mk
++++ b/rild/Android.mk
+@@ -8,7 +8,14 @@ include $(CLEAR_VARS)
+ LOCAL_SRC_FILES:= \
+ 	rild.c
+ 
++# W2017: the stock vendor RIL blob needs the compatibility shim in the link map,
++# and the shim has to precede libril.so so that its RIL_onRequestComplete()
++# interposition wins (it repacks Samsung's 536-byte RIL_CardStatus_v6 into
++# AOSP's 408-byte struct and trims the vendor's longer response arrays).
++# Order in this list is the order of the DT_NEEDED entries; rild.c anchors the
++# symbol so --as-needed keeps the entry.
+ LOCAL_SHARED_LIBRARIES := \
++	libril_compat_shim \
+ 	libcutils \
+ 	libdl \
+ 	liblog \
+diff --git a/rild/rild.c b/rild/rild.c
+index f135e4e..1da76d2 100644
+--- a/rild/rild.c
++++ b/rild/rild.c
+@@ -35,6 +35,25 @@
+ #include <sys/types.h>
+ #include <libril/ril_ex.h>
+ 
++/*
++ * Device hook (W2017): the stock 6.0.1 libsec-ril.so needs the compatibility
++ * shim (device/samsung/veyronltectc/rildshim) in the link map, and it must be
++ * loaded *before* libril.so because it interposes RIL_onRequestComplete(),
++ * which libril also exports.  The shim provides strdup8to16()/strdup16to8()
++ * from the old libutils, Message::SpaceUsed(), the gsm.current.phone-type
++ * quirk and, critically, the repack of Samsung's 536-byte RIL_CardStatus_v6
++ * into AOSP's 408-byte struct - without it libril answers
++ * RadioError::INVALID_RESPONSE and the framework sees no SIM at all.
++ *
++ * init's LD_PRELOAD never reaches this vendor process (the camera HALs hit the
++ * same wall and carry their shims as DT_NEEDED entries), so the dependency is
++ * declared on rild itself and anchored here to survive --as-needed.
++ * libril_compat_shim must stay ahead of libril in LOCAL_SHARED_LIBRARIES.
++ */
++extern char* strdup16to8(const uint16_t* s);
++__attribute__((used)) static void* const g_ril_compat_shim_anchor =
++        (void*)&strdup16to8;
++
+ #if defined(PRODUCT_COMPATIBLE_PROPERTY)
+ #define LIB_PATH_PROPERTY   "vendor.rild.libpath"
+ #define LIB_ARGS_PROPERTY   "vendor.rild.libargs"

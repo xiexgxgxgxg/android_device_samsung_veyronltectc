@@ -1,0 +1,872 @@
+diff --git a/core/java/android/view/SurfaceView.java b/core/java/android/view/SurfaceView.java
+index f937bc9e84a..772b7832e38 100644
+--- a/core/java/android/view/SurfaceView.java
++++ b/core/java/android/view/SurfaceView.java
+@@ -654,16 +654,25 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
+     }
+ 
+     private void clearSurfaceViewPort(Canvas canvas) {
+-        if (mCornerRadius > 0f) {
+-            canvas.getClipBounds(mTmpRect);
+-            if (mClipSurfaceToBounds && mClipBounds != null) {
+-                mTmpRect.intersect(mClipBounds);
+-            }
+-            canvas.drawRoundRect(mTmpRect.left, mTmpRect.top, mTmpRect.right, mTmpRect.bottom,
+-                    mCornerRadius, mCornerRadius, mRoundedViewportPaint);
+-        } else {
+-            canvas.drawColor(0, PorterDuff.Mode.CLEAR);
++        // Draw the hole with an explicit rect/round-rect instead of Canvas.drawColor(CLEAR).
++        // On some HWUI implementations drawColor() is not limited to the canvas clip, which
++        // clears the content of the whole window (observed on veyronltectc, where it made
++        // translucent windows such as ThemePicker show a black content area).
++        canvas.getClipBounds(mTmpRect);
++        if (mClipSurfaceToBounds && mClipBounds != null) {
++            mTmpRect.intersect(mClipBounds);
++        }
++        if (mRoundedViewportPaint == null) {
++            mRoundedViewportPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++            mRoundedViewportPaint.setBlendMode(BlendMode.CLEAR);
++            mRoundedViewportPaint.setColor(0);
+         }
++        // A zero-radius round rect is optimized back to a plain rect/clear, which on this
++        // HWUI bypasses the canvas clip and clears the whole window; keep a sub-pixel radius
++        // so the clear stays bounded.
++        final float radius = Math.max(mCornerRadius, 1f);
++        canvas.drawRoundRect(mTmpRect.left, mTmpRect.top, mTmpRect.right, mTmpRect.bottom,
++                radius, radius, mRoundedViewportPaint);
+     }
+ 
+     /**
+diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
+index bf0048facca..5ed07c0e2e4 100644
+--- a/core/res/res/values/config.xml
++++ b/core/res/res/values/config.xml
+@@ -2133,11 +2133,11 @@
+     <!-- Control whether the always on display mode is available. This should only be enabled on
+          devices where the display has been tuned to be power efficient in DOZE and/or DOZE_SUSPEND
+          states. -->
+-    <bool name="config_dozeAlwaysOnDisplayAvailable">false</bool>
++    <bool name="config_dozeAlwaysOnDisplayAvailable">true</bool>
+ 
+     <!-- Control whether the always on display mode is enabled by default. This value will be used
+          during initialization when the setting is still null. -->
+-    <bool name="config_dozeAlwaysOnEnabled">true</bool>
++    <bool name="config_dozeAlwaysOnEnabled">false</bool>
+ 
+     <!-- If AOD can show an ambient version of the wallpaper -->
+     <bool name="config_dozeSupportsAodWallpaper">true</bool>
+diff --git a/data/keyboards/Generic.kl b/data/keyboards/Generic.kl
+index 51500439d3c..c33845044ad 100644
+--- a/data/keyboards/Generic.kl
++++ b/data/keyboards/Generic.kl
+@@ -406,6 +406,8 @@ key 484   B                 FUNCTION
+ 
+ key 522   STAR
+ key 523   POUND
++key 231   CALL
++key 254   APP_SWITCH
+ key 580   APP_SWITCH
+ key 582   VOICE_ASSIST
+ # Linux KEY_ASSISTANT
+diff --git a/data/sounds/AllAudio.mk b/data/sounds/AllAudio.mk
+index c6c7d3bca72..a806a8c330d 100644
+--- a/data/sounds/AllAudio.mk
++++ b/data/sounds/AllAudio.mk
+@@ -113,108 +113,6 @@ PRODUCT_COPY_FILES += \
+     $(LOCAL_PATH)/notifications/sirius.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/notifications/sirius.ogg \
+     $(LOCAL_PATH)/notifications/tweeters.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/notifications/tweeters.ogg \
+     $(LOCAL_PATH)/notifications/vega.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/notifications/vega.ogg \
+-    $(LOCAL_PATH)/ringtones/ANDROMEDA.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/ANDROMEDA.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Andromeda.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Andromeda.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Aquila.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Aquila.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/ArgoNavis.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/ArgoNavis.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Atria.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Atria.ogg \
+-    $(LOCAL_PATH)/ringtones/BOOTES.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/BOOTES.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Backroad.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Backroad.ogg \
+-    $(LOCAL_PATH)/newwavelabs/BeatPlucker.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/BeatPlucker.ogg \
+-    $(LOCAL_PATH)/newwavelabs/BentleyDubs.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/BentleyDubs.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Big_Easy.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Big_Easy.ogg \
+-    $(LOCAL_PATH)/newwavelabs/BirdLoop.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/BirdLoop.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Bollywood.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Bollywood.ogg \
+-    $(LOCAL_PATH)/newwavelabs/BussaMove.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/BussaMove.ogg \
+-    $(LOCAL_PATH)/ringtones/CANISMAJOR.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/CANISMAJOR.ogg \
+-    $(LOCAL_PATH)/ringtones/CASSIOPEIA.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/CASSIOPEIA.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Cairo.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Cairo.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Calypso_Steel.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Calypso_Steel.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/CanisMajor.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/CanisMajor.ogg \
+-    $(LOCAL_PATH)/newwavelabs/CaribbeanIce.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/CaribbeanIce.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Carina.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Carina.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Centaurus.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Centaurus.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Champagne_Edition.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Champagne_Edition.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Club_Cubano.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Club_Cubano.ogg \
+-    $(LOCAL_PATH)/newwavelabs/CrayonRock.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/CrayonRock.ogg \
+-    $(LOCAL_PATH)/newwavelabs/CrazyDream.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/CrazyDream.ogg \
+-    $(LOCAL_PATH)/newwavelabs/CurveBall.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/CurveBall.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Cygnus.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Cygnus.ogg \
+-    $(LOCAL_PATH)/newwavelabs/DancinFool.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/DancinFool.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Ding.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Ding.ogg \
+-    $(LOCAL_PATH)/newwavelabs/DonMessWivIt.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/DonMessWivIt.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Draco.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Draco.ogg \
+-    $(LOCAL_PATH)/newwavelabs/DreamTheme.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/DreamTheme.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Eastern_Sky.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Eastern_Sky.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Enter_the_Nexus.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Enter_the_Nexus.ogg \
+-    $(LOCAL_PATH)/ringtones/Eridani.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Eridani.ogg \
+-    $(LOCAL_PATH)/newwavelabs/EtherShake.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/EtherShake.ogg \
+-    $(LOCAL_PATH)/ringtones/FreeFlight.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/FreeFlight.ogg \
+-    $(LOCAL_PATH)/newwavelabs/FriendlyGhost.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/FriendlyGhost.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Funk_Yall.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Funk_Yall.ogg \
+-    $(LOCAL_PATH)/newwavelabs/GameOverGuitar.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/GameOverGuitar.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Gimme_Mo_Town.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Gimme_Mo_Town.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Girtab.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Girtab.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Glacial_Groove.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Glacial_Groove.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Growl.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Growl.ogg \
+-    $(LOCAL_PATH)/newwavelabs/HalfwayHome.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/HalfwayHome.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Hydra.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Hydra.ogg \
+-    $(LOCAL_PATH)/newwavelabs/InsertCoin.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/InsertCoin.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Kuma.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Kuma.ogg \
+-    $(LOCAL_PATH)/newwavelabs/LoopyLounge.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/LoopyLounge.ogg \
+-    $(LOCAL_PATH)/newwavelabs/LoveFlute.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/LoveFlute.ogg \
+-    $(LOCAL_PATH)/ringtones/Lyra.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Lyra.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Machina.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Machina.ogg \
+-    $(LOCAL_PATH)/newwavelabs/MidEvilJaunt.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/MidEvilJaunt.ogg \
+-    $(LOCAL_PATH)/newwavelabs/MildlyAlarming.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/MildlyAlarming.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Nairobi.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Nairobi.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Nassau.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Nassau.ogg \
+-    $(LOCAL_PATH)/newwavelabs/NewPlayer.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/NewPlayer.ogg \
+-    $(LOCAL_PATH)/newwavelabs/No_Limits.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/No_Limits.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Noises1.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Noises1.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Noises2.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Noises2.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Noises3.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Noises3.ogg \
+-    $(LOCAL_PATH)/newwavelabs/OrganDub.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/OrganDub.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Orion.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Orion.ogg \
+-    $(LOCAL_PATH)/ringtones/PERSEUS.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/PERSEUS.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Paradise_Island.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Paradise_Island.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Pegasus.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Pegasus.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Perseus.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Perseus.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Playa.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Playa.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Pyxis.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Pyxis.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Rasalas.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Rasalas.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Revelation.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Revelation.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Rigel.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Rigel.ogg \
+-    $(LOCAL_PATH)/Ring_Classic_02.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Ring_Classic_02.ogg \
+-    $(LOCAL_PATH)/Ring_Digital_02.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Ring_Digital_02.ogg \
+-    $(LOCAL_PATH)/Ring_Synth_02.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Ring_Synth_02.ogg \
+-    $(LOCAL_PATH)/Ring_Synth_04.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Ring_Synth_04.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Road_Trip.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Road_Trip.ogg \
+-    $(LOCAL_PATH)/newwavelabs/RomancingTheTone.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/RomancingTheTone.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Safari.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Safari.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Savannah.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Savannah.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Scarabaeus.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Scarabaeus.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Sceptrum.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Sceptrum.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Seville.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Seville.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Shes_All_That.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Shes_All_That.ogg \
+-    $(LOCAL_PATH)/newwavelabs/SilkyWay.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/SilkyWay.ogg \
+-    $(LOCAL_PATH)/newwavelabs/SitarVsSitar.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/SitarVsSitar.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Solarium.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Solarium.ogg \
+-    $(LOCAL_PATH)/newwavelabs/SpringyJalopy.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/SpringyJalopy.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Steppin_Out.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Steppin_Out.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Terminated.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Terminated.ogg \
+-    $(LOCAL_PATH)/ringtones/Testudo.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Testudo.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Themos.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Themos.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Third_Eye.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Third_Eye.ogg \
+-    $(LOCAL_PATH)/newwavelabs/Thunderfoot.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Thunderfoot.ogg \
+-    $(LOCAL_PATH)/newwavelabs/TwirlAway.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/TwirlAway.ogg \
+-    $(LOCAL_PATH)/ringtones/URSAMINOR.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/URSAMINOR.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/UrsaMinor.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/UrsaMinor.ogg \
+-    $(LOCAL_PATH)/newwavelabs/VeryAlarmed.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/VeryAlarmed.ogg \
+-    $(LOCAL_PATH)/ringtones/Vespa.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Vespa.ogg \
+-    $(LOCAL_PATH)/newwavelabs/World.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/World.ogg \
+-    $(LOCAL_PATH)/ringtones/ogg/Zeta.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Zeta.ogg \
+-    $(LOCAL_PATH)/ringtones/hydra.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/hydra.ogg \
+     $(LOCAL_PATH)/effects/ogg/Dock.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ui/Dock.ogg \
+     $(LOCAL_PATH)/effects/ogg/Effect_Tick_48k.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ui/Effect_Tick.ogg \
+     $(LOCAL_PATH)/effects/ogg/KeypressDelete_120_48k.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ui/KeypressDelete.ogg \
+diff --git a/data/sounds/AudioPackage10.mk b/data/sounds/AudioPackage10.mk
+index 699dbd68048..f798fcd8bf7 100644
+--- a/data/sounds/AudioPackage10.mk
++++ b/data/sounds/AudioPackage10.mk
+@@ -50,21 +50,3 @@ PRODUCT_COPY_FILES += \
+ 	$(LOCAL_PATH)/notifications/ogg/Talitha.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/notifications/Talitha.ogg \
+ 	$(LOCAL_PATH)/notifications/ogg/Tejat.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/notifications/Tejat.ogg \
+ 	$(LOCAL_PATH)/notifications/ogg/Vega.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/notifications/Vega.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/Andromeda.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Andromeda.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/Aquila.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Aquila.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/Atria.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Atria.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/ArgoNavis.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/ArgoNavis.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/Centaurus.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Centaurus.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/Girtab.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Girtab.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/Hydra.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Hydra.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/Kuma.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Kuma.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/Machina.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Machina.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/Orion.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Orion.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/Pegasus.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Pegasus.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/Pyxis.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Pyxis.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/Rasalas.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Rasalas.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/Scarabaeus.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Scarabaeus.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/Sceptrum.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Sceptrum.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/Solarium.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Solarium.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/Themos.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Themos.ogg \
+-	$(LOCAL_PATH)/ringtones/ogg/Zeta.ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Zeta.ogg
+diff --git a/data/sounds/AudioPackage14.mk b/data/sounds/AudioPackage14.mk
+index 3d161aabbf9..510c041e28d 100644
+--- a/data/sounds/AudioPackage14.mk
++++ b/data/sounds/AudioPackage14.mk
+@@ -23,8 +23,6 @@ PRODUCT_COPY_FILES += $(foreach fn,$(ALARM_FILES),\
+ PRODUCT_COPY_FILES += $(foreach fn,$(NOTIFICATION_FILES),\
+ 	$(LOCAL_PATH)/notifications/material/ogg/$(fn).ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/notifications/$(fn).ogg)
+ 
+-PRODUCT_COPY_FILES += $(foreach fn,$(RINGTONE_FILES),\
+-	$(LOCAL_PATH)/ringtones/material/ogg/$(fn).ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/$(fn).ogg)
+ 
+ PRODUCT_COPY_FILES += $(foreach fn,$(EFFECT_FILES),\
+ 	$(LOCAL_PATH)/effects/ogg/$(fn).ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ui/$(fn).ogg)
+diff --git a/packages/SoundPicker/src/com/android/soundpicker/RingtonePickerActivity.java b/packages/SoundPicker/src/com/android/soundpicker/RingtonePickerActivity.java
+index a87ba6e5371..d2f168eb5e3 100644
+--- a/packages/SoundPicker/src/com/android/soundpicker/RingtonePickerActivity.java
++++ b/packages/SoundPicker/src/com/android/soundpicker/RingtonePickerActivity.java
+@@ -24,23 +24,18 @@ import android.content.res.Resources;
+ import android.content.res.Resources.NotFoundException;
+ import android.database.Cursor;
+ import android.database.CursorWrapper;
+-import android.database.MatrixCursor;
+ import android.media.AudioAttributes;
+-import android.media.MediaPlayer;
+ import android.media.Ringtone;
+ import android.media.RingtoneManager;
+ import android.net.Uri;
+ import android.os.AsyncTask;
+ import android.os.Bundle;
+ import android.os.Environment;
+-import android.os.ParcelFileDescriptor;
+ import android.os.Handler;
+ import android.os.UserHandle;
+ import android.os.UserManager;
+-import android.provider.BaseColumns;
+ import android.provider.MediaStore;
+ import android.provider.Settings;
+-import android.system.Os;
+ import android.util.Log;
+ import android.util.TypedValue;
+ import android.view.LayoutInflater;
+@@ -56,7 +51,6 @@ import android.widget.Toast;
+ import com.android.internal.app.AlertActivity;
+ import com.android.internal.app.AlertController;
+ 
+-import java.io.File;
+ import java.io.IOException;
+ import java.util.regex.Pattern;
+ 
+@@ -91,10 +85,6 @@ public final class RingtonePickerActivity extends AlertActivity implements
+     private Handler mHandler;
+     private BadgedRingtoneAdapter mAdapter;
+ 
+-    /** True once the real RingtoneManager cursor has been loaded off the UI thread. */
+-    private boolean mCursorLoaded;
+-    private ListView mListView;
+-
+     /** The position in the list of the 'Silent' item. */
+     private int mSilentPos = POS_UNKNOWN;
+ 
+@@ -138,14 +128,6 @@ public final class RingtonePickerActivity extends AlertActivity implements
+      */
+     private Ringtone mCurrentRingtone;
+ 
+-    /**
+-     * MediaPlayer used for the file based preview.  MediaPlayer.setDataSource()
+-     * on a content:// URI fails with status=0x80000000 for the PCM .wav
+-     * ringtones on this device, which made Ringtone fall back to the system
+-     * RingtonePlayer (about two seconds of silence before the preview).
+-     */
+-    private MediaPlayer mPreviewPlayer;
+-
+     /**
+      * Stable ID for the ringtone that is currently checked (may be -1 if no ringtone is checked).
+      */
+@@ -203,7 +185,7 @@ public final class RingtonePickerActivity extends AlertActivity implements
+ 
+         // Get the types of ringtones to show
+         mType = intent.getIntExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, -1);
+-        initRingtoneManagerAsync();
++        initRingtoneManager();
+ 
+         /*
+          * Get whether to show the 'Default' item, and the URI to play when the
+@@ -359,7 +341,6 @@ public final class RingtonePickerActivity extends AlertActivity implements
+     }
+ 
+     public void onPrepareListView(ListView listView) {
+-        mListView = listView;
+         // Reset the static item count, as this method can be called multiple times
+         mStaticItemCount = 0;
+ 
+@@ -380,7 +361,7 @@ public final class RingtonePickerActivity extends AlertActivity implements
+             }
+         }
+ 
+-        if (mCursorLoaded && getCheckedItem() == POS_UNKNOWN) {
++        if (getCheckedItem() == POS_UNKNOWN) {
+             setCheckedItem(getListPosition(mRingtoneManager.getRingtonePosition(mExistingUri)));
+         }
+ 
+@@ -479,52 +460,6 @@ public final class RingtonePickerActivity extends AlertActivity implements
+             mRingtoneManager.setType(mType);
+         }
+         mCursor = new LocalizedCursor(mRingtoneManager.getCursor(), getResources(), COLUMN_LABEL);
+-        mCursorLoaded = true;
+-    }
+-
+-    /**
+-     * Load the RingtoneManager cursor off the UI thread.  onCreate() uses a placeholder
+-     * cursor so the dialog can be shown immediately; the real list is swapped in when
+-     * MediaProvider/MediaStore has answered.  This was the 2.3s cold-start delay.
+-     */
+-    private void initRingtoneManagerAsync() {
+-        mRingtoneManager = new RingtoneManager(mTargetContext, /* includeParentRingtones */ true);
+-        if (mType != -1) {
+-            mRingtoneManager.setType(mType);
+-        }
+-        mCursor = new LocalizedCursor(new MatrixCursor(new String[] {
+-                BaseColumns._ID, COLUMN_LABEL }),
+-                getResources(), COLUMN_LABEL);
+-
+-        new Thread(() -> {
+-            Cursor cursor = mRingtoneManager.getCursor();
+-            Cursor localized = cursor == null ? null
+-                    : new LocalizedCursor(cursor, getResources(), COLUMN_LABEL);
+-            runOnUiThread(() -> {
+-                if (isFinishing() || isDestroyed()) {
+-                    if (localized != null) {
+-                        localized.close();
+-                    }
+-                    return;
+-                }
+-                Cursor old = mCursor;
+-                mCursor = localized;
+-                mCursorLoaded = true;
+-                if (mAdapter != null && localized != null) {
+-                    mAdapter.changeCursor(localized);
+-                }
+-                if (old != null && old != localized) {
+-                    old.close();
+-                }
+-                if (getCheckedItem() == POS_UNKNOWN) {
+-                    setCheckedItem(getListPosition(
+-                            mRingtoneManager.getRingtonePosition(mExistingUri)));
+-                }
+-                if (mListView != null && getCheckedItem() != POS_UNKNOWN) {
+-                    mListView.setItemChecked(getCheckedItem(), true);
+-                }
+-            });
+-        }, "RingtoneCursor").start();
+     }
+ 
+     private Ringtone getRingtone(int ringtoneManagerPosition) {
+@@ -620,18 +555,7 @@ public final class RingtonePickerActivity extends AlertActivity implements
+                                 .setFlags(mAttributesFlags)
+                                 .build());
+             }
+-            // Prefer a direct file preview: the content:// path is what fails
+-            // with status=0x80000000 for .wav ringtones and then delegates to
+-            // the remote player.
+-            final String path = resolveLocalPath(ringtone.getUri());
+-            if (path != null && new File(path).canRead()) {
+-                playPreviewFromFile(path, ringtone.getAudioAttributes());
+-            } else {
+-                // Ringtone.play() does a synchronous MediaPlayer.create()/prepare() on the
+-                // .ogg, which takes ~2s on this device and used to freeze the UI thread.
+-                final Ringtone preview = ringtone;
+-                new Thread(preview::play, "RingtonePreview").start();
+-            }
++            ringtone.play();
+         }
+     }
+ 
+@@ -679,77 +603,7 @@ public final class RingtonePickerActivity extends AlertActivity implements
+         }
+     }
+ 
+-    /**
+-     * Resolves a ringtone URI to a readable file path, so the preview can use
+-     * MediaPlayer.setDataSource(String) instead of the content provider path.
+-     */
+-    private String resolveLocalPath(Uri uri) {
+-        if (uri == null) {
+-            return null;
+-        }
+-        if ("file".equals(uri.getScheme())) {
+-            return uri.getPath();
+-        }
+-        // MediaStore.MediaColumns.DATA is not returned to apps on Android 11
+-        // (scoped storage), so resolve the real path through the file
+-        // descriptor that the media provider hands out instead.
+-        ParcelFileDescriptor pfd = null;
+-        try {
+-            pfd = getContentResolver().openFileDescriptor(uri, "r");
+-            if (pfd != null) {
+-                String link = Os.readlink("/proc/self/fd/" + pfd.getFd());
+-                if (link != null && link.startsWith("/") && new File(link).canRead()) {
+-                    return link;
+-                }
+-            }
+-        } catch (Exception e) {
+-            Log.w(TAG, "cannot resolve path for " + uri, e);
+-        } finally {
+-            if (pfd != null) {
+-                try {
+-                    pfd.close();
+-                } catch (IOException ignored) {
+-                }
+-            }
+-        }
+-        return null;
+-    }
+-
+-    private void playPreviewFromFile(String path, AudioAttributes attributes) {
+-        try {
+-            MediaPlayer mp = new MediaPlayer();
+-            mp.setAudioAttributes(attributes);
+-            mp.setDataSource(path);
+-            mp.setLooping(true);
+-            mp.prepare();
+-            mp.start();
+-            synchronized (this) {
+-                mPreviewPlayer = mp;
+-            }
+-        } catch (Exception e) {
+-            Log.w(TAG, "file preview failed for " + path, e);
+-        }
+-    }
+-
+-    private void stopPreviewPlayer() {
+-        MediaPlayer mp;
+-        synchronized (this) {
+-            mp = mPreviewPlayer;
+-            mPreviewPlayer = null;
+-        }
+-        if (mp != null) {
+-            try {
+-                if (mp.isPlaying()) {
+-                    mp.stop();
+-                }
+-            } catch (IllegalStateException ignored) {
+-            }
+-            mp.release();
+-        }
+-    }
+-
+     private void stopAnyPlayingRingtone() {
+-        stopPreviewPlayer();
+         if (sPlayingRingtone != null && sPlayingRingtone.isPlaying()) {
+             sPlayingRingtone.stop();
+         }
+diff --git a/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java b/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java
+index 98ec7867556..cbc936dd650 100644
+--- a/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java
++++ b/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java
+@@ -1282,12 +1282,19 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, Dumpab
+ 
+         @Override
+         public void onAuthenticationHelp(int helpMsgId, CharSequence helpString) {
+-            handleFingerprintHelp(helpMsgId, helpString.toString());
++            // The vendor fingerprint HAL can report an empty help/error message
++            // (it uses the 6.0.1 callback contract, where the string may be
++            // null).  Keyguard must not crash on it: an unguarded toString()
++            // here kills SystemUI and the screen then flickers on/off as the
++            // keyguard restarts.
++            handleFingerprintHelp(helpMsgId,
++                    helpString == null ? "" : helpString.toString());
+         }
+ 
+         @Override
+         public void onAuthenticationError(int errMsgId, CharSequence errString) {
+-            handleFingerprintError(errMsgId, errString.toString());
++            handleFingerprintError(errMsgId,
++                    errString == null ? "" : errString.toString());
+         }
+ 
+         @Override
+diff --git a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialog.java b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialog.java
+index 981870ca205..80b49b77f3e 100644
+--- a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialog.java
++++ b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialog.java
+@@ -560,6 +560,9 @@ public class GlobalActionsDialog implements DialogInterface.OnDismissListener,
+         WindowManager.LayoutParams attrs = mDialog.getWindow().getAttributes();
+         attrs.setTitle("ActionsDialog");
+         attrs.layoutInDisplayCutoutMode = LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
++        // W2017: the stock ROM keeps the power menu on screen until the user
++        // picks something; do not let the screen-off timer close it.
++        attrs.userActivityTimeout = -1;
+         mDialog.getWindow().setAttributes(attrs);
+         // Don't acquire soft keyboard focus, to avoid destroying state when capturing bugreports
+         mDialog.getWindow().setFlags(FLAG_ALT_FOCUSABLE_IM, FLAG_ALT_FOCUSABLE_IM);
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationBackgroundView.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationBackgroundView.java
+index 62d596b60a8..9879bea8de2 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationBackgroundView.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationBackgroundView.java
+@@ -68,12 +68,23 @@ public class NotificationBackgroundView extends View {
+     protected void onDraw(Canvas canvas) {
+         if (mClipTopAmount + mClipBottomAmount < mActualHeight - mBackgroundTop
+                 || mExpandAnimationRunning) {
+-            canvas.save();
+-            if (!mExpandAnimationRunning) {
++            if (mExpandAnimationRunning) {
++                // While launching an activity the background is intentionally expanded
++                // beyond this view, so it must not be confined.
++                canvas.save();
++                draw(canvas, mBackground);
++                canvas.restore();
++            } else {
++                // The custom background is drawn through a Drawable.  On this HWUI build a
++                // Drawable's draw() is not confined by the canvas clip, so the (opaque)
++                // notification background would cover the whole shade window and hide the
++                // notification cards / section headers.  Render it into a layer bounded by
++                // this view so the background can never leak outside of the notification row.
++                final int saveCount = canvas.saveLayer(0, 0, getWidth(), getHeight(), null);
+                 canvas.clipRect(0, mClipTopAmount, getWidth(), mActualHeight - mClipBottomAmount);
++                draw(canvas, mBackground);
++                canvas.restoreToCount(saveCount);
+             }
+-            draw(canvas, mBackground);
+-            canvas.restore();
+         }
+     }
+ 
+diff --git a/services/core/java/com/android/server/display/AutomaticBrightnessController.java b/services/core/java/com/android/server/display/AutomaticBrightnessController.java
+index e5c7cb1d489..6c551322b95 100644
+--- a/services/core/java/com/android/server/display/AutomaticBrightnessController.java
++++ b/services/core/java/com/android/server/display/AutomaticBrightnessController.java
+@@ -71,10 +71,10 @@ class AutomaticBrightnessController {
+ 
+     // Length of the ambient light horizon used to calculate the long term estimate of ambient
+     // light.
+-    private static final int AMBIENT_LIGHT_LONG_HORIZON_MILLIS = 10000;
++    private static final int AMBIENT_LIGHT_LONG_HORIZON_MILLIS = 1500;
+ 
+     // Length of the ambient light horizon used to calculate short-term estimate of ambient light.
+-    private static final int AMBIENT_LIGHT_SHORT_HORIZON_MILLIS = 2000;
++    private static final int AMBIENT_LIGHT_SHORT_HORIZON_MILLIS = 500;
+ 
+     // Callbacks for requesting updates to the display's power state
+     private final Callbacks mCallbacks;
+@@ -748,17 +748,10 @@ class AutomaticBrightnessController {
+         // If screenAutoBrightness is set, we should have screen{Brightening,Darkening}Threshold,
+         // in which case we ignore the new screen brightness if it doesn't differ enough from the
+         // previous one.
+-        if (!Float.isNaN(mScreenAutoBrightness)
+-                && !isManuallySet
+-                && newScreenAutoBrightness > mScreenDarkeningThreshold
+-                && newScreenAutoBrightness < mScreenBrighteningThreshold) {
+-            if (mLoggingEnabled) {
+-                Slog.d(TAG, "ignoring newScreenAutoBrightness: "
+-                        + mScreenDarkeningThreshold + " < " + newScreenAutoBrightness
+-                        + " < " + mScreenBrighteningThreshold);
+-            }
+-            return;
+-        }
++        // [W2017] Do not swallow small brightness changes: the stock firmware
++        // applies every light sensor change directly, so use one step instead
++        // of the AOSP hysteresis "ignore" branch (which made covering the
++        // sensor dim the screen in several delayed steps).
+         if (!BrightnessSynchronizer.floatEquals(mScreenAutoBrightness,
+                 newScreenAutoBrightness)) {
+             if (mLoggingEnabled) {
+diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+index 61a338fdfa8..123d40ac05b 100644
+--- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
++++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+@@ -155,6 +155,9 @@ import android.os.SystemProperties;
+ import android.os.Trace;
+ import android.os.UEventObserver;
+ import android.os.UserHandle;
++import android.telephony.TelephonyManager;
++import android.telephony.PhoneStateListener;
++import com.android.internal.widget.LockPatternUtils;
+ import android.os.VibrationEffect;
+ import android.os.Vibrator;
+ import android.provider.DeviceConfig;
+@@ -331,6 +334,15 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+     private static final String ACTION_TORCH_OFF =
+             "com.android.server.policy.PhoneWindowManager.ACTION_TORCH_OFF";
+ 
++    // Samsung folder "premium watch" (outer LCD clock)
++    private static final String ACTION_START_WATCH =
++            "com.sec.android.intent.action.START_WATCH";
++    private static final String ACTION_PAUSE_WATCH =
++            "com.sec.android.intent.action.PAUSE_WATCH";
++    private static final String ACTION_FLIP_OPEN = "com.samsung.flipfolder.OPEN";
++    private static final String FEATURE_FOLDER_TYPE = "com.sec.feature.folder_type";
++    private static final String FEATURE_DUAL_LCD = "com.sec.feature.dual_lcd";
++
+     /**
+      * Keyguard stuff
+      */
+@@ -451,6 +463,21 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+     GlobalActions mGlobalActions;
+     Handler mHandler;
+ 
++    /**
++     * Folder body (SM-W2017): the lid drives the in-call earpiece/speaker
++     * route, including the initial route when a call is answered with the
++     * folder already closed.
++     */
++    private final PhoneStateListener mCallAudioPhoneStateListener = new PhoneStateListener() {
++        @Override
++        public void onCallStateChanged(int state, String phoneNumber) {
++            if (state == TelephonyManager.CALL_STATE_OFFHOOK) {
++                updateCallAudioRouteForLid(
++                        mDefaultDisplayPolicy.getLidState() == LID_OPEN);
++            }
++        }
++    };
++
+     // FIXME This state is shared between the input reader and handler thread.
+     // Technically it's broken and buggy but it has been like this for many years
+     // and we have not yet seen any problems.  Someday we'll rewrite this logic
+@@ -2277,6 +2304,177 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         filter = new IntentFilter();
+         filter.addAction(ACTION_TORCH_OFF);
+         context.registerReceiver(torchReceiver, filter);
++
++        // The premium watch activity broadcasts PAUSE_WATCH once its exit
++        // animation is over; with the folder still closed that is the signal to
++        // really turn the panel off (stock Samsung behaviour).
++        BroadcastReceiver premiumWatchReceiver = new BroadcastReceiver() {
++            @Override
++            public void onReceive(Context context, Intent intent) {
++                if (ACTION_PAUSE_WATCH.equals(intent.getAction())
++                        && mDefaultDisplayPolicy.getLidState() != LID_OPEN) {
++                    goToSleep(SystemClock.uptimeMillis(),
++                            PowerManager.GO_TO_SLEEP_REASON_LID_SWITCH,
++                            PowerManager.GO_TO_SLEEP_FLAG_NO_DOZE);
++                }
++            }
++        };
++        context.registerReceiver(premiumWatchReceiver,
++                new IntentFilter(ACTION_PAUSE_WATCH));
++    }
++
++    /** True on devices with two LCDs inside a folder body (SM-W2017). */
++    private boolean isFolderTypeDevice() {
++        return mPackageManager.hasSystemFeature(FEATURE_FOLDER_TYPE)
++                && mPackageManager.hasSystemFeature(FEATURE_DUAL_LCD);
++    }
++
++    /**
++     * Stock PremiumWatch protection conditions: watch enabled, auto lock on,
++     * no camera, no call, setup complete and a lock screen configured.
++     */
++    private boolean isPremiumWatchAllowed() {
++        if (!isFolderTypeDevice()) {
++            return false;
++        }
++        try {
++            final ContentResolver cr = mContext.getContentResolver();
++            if (Settings.System.getInt(cr, "premium_watch_switch_onoff", 1) != 1) {
++                return false;
++            }
++            if (Settings.System.getInt(cr, "sub_lcd_auto_lock", 1) != 1) {
++                return false;
++            }
++            if ("1".equals(SystemProperties.get("service.camera.running", "0"))) {
++                return false;
++            }
++            final TelephonyManager tm =
++                    mContext.getSystemService(TelephonyManager.class);
++            if (tm != null && tm.isOffhook()) {
++                return false;
++            }
++            if (!isUserSetupComplete()) {
++                return false;
++            }
++            if (new LockPatternUtils(mContext)
++                    .isLockScreenDisabled(UserHandle.USER_CURRENT)) {
++                return false;
++            }
++            return true;
++        } catch (Throwable t) {
++            Slog.w(TAG, "premium watch conditions failed", t);
++            return false;
++        }
++    }
++
++    /**
++     * Folder body: the lid drives the in-call output route, like the stock
++     * Samsung telephony layer.  Telecom remains the route owner; this requests
++     * exactly the state its in-call speaker button would request, so its
++     * CallAudioRouteStateMachine follows through
++     * ACTION_SPEAKERPHONE_STATE_CHANGED.  A connected headset always wins.
++     */
++    private void updateCallAudioRouteForLid(boolean lidOpen) {
++        if (!isFolderTypeDevice()) {
++            return;
++        }
++        try {
++            final TelephonyManager tm = mContext.getSystemService(TelephonyManager.class);
++            if (tm == null || !tm.isOffhook()) {
++                return;
++            }
++            final AudioManager am = mContext.getSystemService(AudioManager.class);
++            if (am == null) {
++                return;
++            }
++            if (am.isBluetoothScoOn() || am.isWiredHeadsetOn()) {
++                return;
++            }
++            am.setSpeakerphoneOn(!lidOpen);
++            Slog.d(TAG, "call audio route from lid: lidOpen=" + lidOpen);
++        } catch (Throwable t) {
++            Slog.w(TAG, "unable to update the call audio route for the lid", t);
++        }
++    }
++
++    /** Lid closed: wake the panel, lock and let the watch app draw the clock. */
++    private void handlePremiumWatchLidClosed() {
++        if (!isFolderTypeDevice()) {
++            return;
++        }
++        // The lid is closed again: the sticky "lid open" state is no longer
++        // valid, otherwise the watch activity would see it on registration and
++        // finish immediately.
++        try {
++            mContext.removeStickyBroadcastAsUser(new Intent(ACTION_FLIP_OPEN),
++                    UserHandle.CURRENT);
++        } catch (Throwable t) {
++            Slog.w(TAG, "unable to clear flipfolder.OPEN", t);
++        }
++        // Only show the watch when the user is looking at the launcher or the
++        // lock screen.  Anywhere else (camera, an app, settings, a dialog, ...)
++        // the lid close must change nothing: no clock, no lock and no sleep --
++        // the current screen simply keeps running on the outer panel.
++        final boolean showWatch = isPremiumWatchAllowed()
++                && (isKeyguardShowingAndNotOccluded() || isHomeActivityOnTop());
++        if (showWatch) {
++            // Wake first and let the watch activity draw, then lock.  Locking
++            // before the activity window is up makes the keyguard flash on the
++            // panel for the duration of the cold start.
++            wakeUp(SystemClock.uptimeMillis(), mAllowTheaterModeWakeFromLidSwitch,
++                    PowerManager.WAKE_REASON_LID, "android.policy:PREMIUM_WATCH");
++            mContext.sendBroadcastAsUser(new Intent(ACTION_START_WATCH), UserHandle.CURRENT);
++            mHandler.postDelayed(new Runnable() {
++                @Override
++                public void run() {
++                    lockNow(null);
++                }
++            }, 700L);
++            return;
++        }
++        Slog.i(TAG, "premium watch skipped: foreground is not home/keyguard");
++    }
++
++    /** True when the default launcher activity is the top activity. */
++    private boolean isHomeActivityOnTop() {
++        try {
++            final ActivityManager am = mContext.getSystemService(ActivityManager.class);
++            if (am == null) {
++                return false;
++            }
++            final List<ActivityManager.RunningTaskInfo> tasks = am.getRunningTasks(1);
++            if (tasks == null || tasks.isEmpty()) {
++                return false;
++            }
++            final ActivityManager.RunningTaskInfo task = tasks.get(0);
++            if (task == null || task.topActivity == null) {
++                return false;
++            }
++            final Intent home = new Intent(Intent.ACTION_MAIN)
++                    .addCategory(Intent.CATEGORY_HOME);
++            final ResolveInfo ri = mPackageManager.resolveActivity(home,
++                    PackageManager.MATCH_DEFAULT_ONLY);
++            return ri != null && ri.activityInfo != null
++                    && ri.activityInfo.packageName.equals(task.topActivity.getPackageName());
++        } catch (Throwable t) {
++            Slog.w(TAG, "unable to resolve the top activity", t);
++            return false;
++        }
++    }
++
++    /** Lid open: the stock framework sends a sticky flipfolder.OPEN broadcast. */
++    private void notifyPremiumWatchLidOpen() {
++        if (!isFolderTypeDevice()) {
++            return;
++        }
++        try {
++            Intent intent = new Intent(ACTION_FLIP_OPEN);
++            intent.putExtra("flipOpen", true);
++            intent.addFlags(Intent.FLAG_RECEIVER_REPLACE_PENDING);
++            mContext.sendStickyBroadcastAsUser(intent, UserHandle.CURRENT);
++        } catch (Throwable t) {
++            Slog.w(TAG, "unable to send flipfolder.OPEN", t);
++        }
+     }
+ 
+     private void updateKeyAssignments() {
+@@ -4078,14 +4276,29 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         }
+ 
+         mDefaultDisplayPolicy.setLidState(newLidState);
+-        applyLidSwitchState();
+         updateRotation(true);
++        updateCallAudioRouteForLid(lidOpen);
+ 
+         if (lidOpen) {
++            applyLidSwitchState();
+             wakeUp(SystemClock.uptimeMillis(), mAllowTheaterModeWakeFromLidSwitch,
+                     PowerManager.WAKE_REASON_LID, "android.policy:LID");
+-        } else if (getLidBehavior() != LID_BEHAVIOR_SLEEP) {
+-            mPowerManager.userActivity(SystemClock.uptimeMillis(), false);
++            notifyPremiumWatchLidOpen();
++        } else {
++            if (getLidBehavior() != LID_BEHAVIOR_SLEEP) {
++                mPowerManager.userActivity(SystemClock.uptimeMillis(), false);
++            }
++            // The stock LID_BEHAVIOR_LOCK/SLEEP path would lock or sleep the
++            // device here, before the premium watch decision, so any app other
++            // than the launcher/keyguard ended up on the lock screen.  Only
++            // apply the lid behavior when the watch is actually going to show;
++            // for other apps the lid close must keep the current screen alive.
++            final boolean premiumWatch = isPremiumWatchAllowed()
++                    && (isKeyguardShowingAndNotOccluded() || isHomeActivityOnTop());
++            if (premiumWatch) {
++                applyLidSwitchState();
++            }
++            handlePremiumWatchLidClosed();
+         }
+     }
+ 
+@@ -4178,6 +4391,18 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         final int displayId = event.getDisplayId();
+         final boolean isInjected = (policyFlags & WindowManagerPolicy.FLAG_INJECTED) != 0;
+ 
++        // Premium watch peek: volume-down with the folder closed and the screen
++        // off shows the clock instead of changing the volume.
++        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
++                && mDefaultDisplayPolicy.getLidState() != LID_OPEN
++                && !interactive && isPremiumWatchAllowed()) {
++            if (down) {
++                mContext.sendBroadcastAsUser(new Intent(ACTION_START_WATCH),
++                        UserHandle.CURRENT);
++            }
++            return 0;
++        }
++
+         // If screen is off then we treat the case where the keyguard is open but hidden
+         // the same as if it were open and in front.
+         // This will prevent any keys other than the power button from waking the screen
+@@ -5586,6 +5811,17 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         // LineageHardwareService to be up and running
+         mSettingsObserver.observe();
+ 
++        try {
++            final TelephonyManager telephonyManager =
++                    mContext.getSystemService(TelephonyManager.class);
++            if (telephonyManager != null) {
++                telephonyManager.listen(mCallAudioPhoneStateListener,
++                        PhoneStateListener.LISTEN_CALL_STATE);
++            }
++        } catch (Throwable t) {
++            Slog.w(TAG, "unable to listen for the call state", t);
++        }
++
+         readCameraLensCoverState();
+         updateUiMode();
+         mDefaultDisplayRotation.updateOrientationListener();

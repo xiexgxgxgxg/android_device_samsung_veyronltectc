@@ -1,0 +1,91 @@
+diff --git a/src/com/android/camera/CameraErrorCallback.java b/src/com/android/camera/CameraErrorCallback.java
+index dd627bd0a..35e1437bf 100644
+--- a/src/com/android/camera/CameraErrorCallback.java
++++ b/src/com/android/camera/CameraErrorCallback.java
+@@ -16,6 +16,8 @@
+ 
+ package com.android.camera;
+ 
++import android.content.Intent;
++import android.os.SystemClock;
+ import android.util.Log;
+ import android.widget.Toast;
+ import com.android.camera.ui.RotateTextToast;
+@@ -25,6 +27,8 @@ public class CameraErrorCallback
+         implements android.hardware.Camera.ErrorCallback {
+     private static final String TAG = "CameraErrorCallback";
+     public CameraActivity mActivity = null;
++    // Rate limit for the automatic retry below.
++    private static long sLastAutoRestart = 0;
+     //custom error code for thermal shutdown. This should be in sync
+     //with HAL.
+     private static final int THERMAL_SHUTDOWN = 50;
+@@ -36,6 +40,28 @@ public class CameraErrorCallback
+     @Override
+     public void onError(int error, android.hardware.Camera camera) {
+         Log.e(TAG, "Got camera error callback. error=" + error);
++        // The wrapped 6.0.1 HAL occasionally fails the stream link of the first
++        // session after a previous one was torn down (mct_module_link isp/pproc
++        // fails, QCamera3HWI reports ERROR_DEVICE) which used to pop up
++        // "unknown error" and leave the app.  Retry by restarting the camera
++        // activity once instead of giving up.
++        if (mActivity != null && error != THERMAL_SHUTDOWN) {
++            final long now = SystemClock.elapsedRealtime();
++            if (now - sLastAutoRestart > 10000) {
++                sLastAutoRestart = now;
++                final CameraActivity activity = mActivity;
++                activity.runOnUiThread(new Runnable() {
++                    public void run() {
++                        Intent intent = new Intent(activity, CameraActivity.class);
++                        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
++                                | Intent.FLAG_ACTIVITY_CLEAR_TOP);
++                        activity.startActivity(intent);
++                        activity.finish();
++                    }
++                });
++                return;
++            }
++        }
+         // We are not sure about the current state of the app (in preview or
+         // snapshot or recording). Closing the app is better than creating a
+         // new Camera object.
+diff --git a/src/com/android/camera/PhotoModule.java b/src/com/android/camera/PhotoModule.java
+index fb988b431..6f397de84 100755
+--- a/src/com/android/camera/PhotoModule.java
++++ b/src/com/android/camera/PhotoModule.java
+@@ -127,6 +127,7 @@ public class PhotoModule
+         SensorEventListener, MakeupLevelListener {
+ 
+     private static final String TAG = "CAM_PhotoModule";
++    private int mCameraOpenRetries = 0;
+ 
+    //QCom data members
+     private static final int MAX_SHARPNESS_LEVEL = 6;
+@@ -779,9 +780,27 @@ public class PhotoModule
+                 mActivity.getCameraOpenErrorCallback());
+ 
+         if (mCameraDevice == null) {
++            // The camera stack is recycled in the background after a capture
++            // session (the 6.0.1 daemon leaks ISP streams per capture); during
++            // that window the camera service is briefly unavailable, so retry
++            // instead of leaving the app without a camera.
++            if (mCameraOpenRetries < 10) {
++                mCameraOpenRetries++;
++                Log.e(TAG, "Failed to open camera:" + mCameraId + ", retry "
++                        + mCameraOpenRetries);
++                mHandler.postDelayed(new Runnable() {
++                    public void run() {
++                        if (!mActivity.isFinishing()) {
++                            openCamera();
++                        }
++                    }
++                }, 3000);
++                return;
++            }
+             Log.e(TAG, "Failed to open camera:" + mCameraId + ", aborting.");
+             return;
+         }
++        mCameraOpenRetries = 0;
+         mParameters = mCameraDevice.getParameters();
+         mInitialParams = mCameraDevice.getParameters();
+         initializeCapabilities();

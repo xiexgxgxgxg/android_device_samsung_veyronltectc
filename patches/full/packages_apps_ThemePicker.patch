@@ -1,0 +1,64 @@
+diff --git a/res/layout/clock_preview_card.xml b/res/layout/clock_preview_card.xml
+index 5128dda..9c901b1 100644
+--- a/res/layout/clock_preview_card.xml
++++ b/res/layout/clock_preview_card.xml
+@@ -21,7 +21,7 @@
+     android:layout_height="match_parent"
+     android:focusable="true">
+ 
+-    <ImageView
++    <com.android.wallpaper.widget.PreviewImageView
+         android:id="@+id/clock_preview_image"
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
+diff --git a/res/layout/grid_preview_card.xml b/res/layout/grid_preview_card.xml
+index e824460..93ce9ab 100644
+--- a/res/layout/grid_preview_card.xml
++++ b/res/layout/grid_preview_card.xml
+@@ -23,7 +23,7 @@
+     android:layout_height="match_parent"
+     android:layout_gravity="center">
+ 
+-    <ImageView
++    <com.android.wallpaper.widget.PreviewImageView
+         android:id="@+id/wallpaper_preview_image"
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
+diff --git a/res/layout/theme_preview_card.xml b/res/layout/theme_preview_card.xml
+index e1e3491..249c42f 100644
+--- a/res/layout/theme_preview_card.xml
++++ b/res/layout/theme_preview_card.xml
+@@ -23,7 +23,7 @@
+     android:layout_height="match_parent"
+     android:layout_gravity="center">
+ 
+-    <ImageView
++    <com.android.wallpaper.widget.PreviewImageView
+         android:id="@+id/wallpaper_preview_image"
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
+diff --git a/src/com/android/customization/picker/WallpaperPreviewer.java b/src/com/android/customization/picker/WallpaperPreviewer.java
+index 50010c5..e072c61 100644
+--- a/src/com/android/customization/picker/WallpaperPreviewer.java
++++ b/src/com/android/customization/picker/WallpaperPreviewer.java
+@@ -39,6 +39,7 @@ import com.android.wallpaper.model.LiveWallpaperInfo;
+ import com.android.wallpaper.model.WallpaperInfo;
+ import com.android.wallpaper.util.ScreenSizeCalculator;
+ import com.android.wallpaper.util.SizeCalculator;
++import com.android.wallpaper.util.SurfaceViewUtils;
+ import com.android.wallpaper.util.WallpaperConnection;
+ import com.android.wallpaper.util.WallpaperConnection.WallpaperConnectionListener;
+ import com.android.wallpaper.util.WallpaperSurfaceCallback;
+@@ -238,7 +239,11 @@ public class WallpaperPreviewer implements LifecycleObserver {
+         ViewGroup.LayoutParams layoutParams = cardView.getLayoutParams();
+         layoutParams.width = cardWidth;
+         cardView.setLayoutParams(layoutParams);
+-        cardView.setRadius(SizeCalculator.getPreviewCornerRadius(mActivity, cardWidth));
++        final float cornerRadius = SizeCalculator.getPreviewCornerRadius(mActivity, cardWidth);
++        cardView.setRadius(cornerRadius);
++        // Keep the surface view on the bounded hole-punch path; see
++        // SurfaceViewUtils#applyPreviewCornerRadius.
++        SurfaceViewUtils.applyPreviewCornerRadius(mWallpaperSurface, cornerRadius);
+     }
+ 
+     private static Intent getWallpaperIntent(android.app.WallpaperInfo info) {

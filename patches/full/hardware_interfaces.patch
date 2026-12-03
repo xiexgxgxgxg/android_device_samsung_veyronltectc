@@ -1,0 +1,558 @@
+diff --git a/audio/core/all-versions/default/StreamIn.cpp b/audio/core/all-versions/default/StreamIn.cpp
+index d38e225c0..8a6dcfeee 100644
+--- a/audio/core/all-versions/default/StreamIn.cpp
++++ b/audio/core/all-versions/default/StreamIn.cpp
+@@ -42,7 +42,8 @@ class ReadThread : public Thread {
+    public:
+     // ReadThread's lifespan never exceeds StreamIn's lifespan.
+     ReadThread(std::atomic<bool>* stop, audio_stream_in_t* stream, StreamIn::CommandMQ* commandMQ,
+-               StreamIn::DataMQ* dataMQ, StreamIn::StatusMQ* statusMQ, EventFlag* efGroup)
++               StreamIn::DataMQ* dataMQ, StreamIn::StatusMQ* statusMQ, EventFlag* efGroup,
++               bool hasCapturePosition)
+         : Thread(false /*canCallJava*/),
+           mStop(stop),
+           mStream(stream),
+@@ -50,6 +51,7 @@ class ReadThread : public Thread {
+           mDataMQ(dataMQ),
+           mStatusMQ(statusMQ),
+           mEfGroup(efGroup),
++          mHasCapturePosition(hasCapturePosition),
+           mBuffer(nullptr) {}
+     bool init() {
+         mBuffer.reset(new (std::nothrow) uint8_t[mDataMQ->getQuantumCount()]);
+@@ -64,6 +66,12 @@ class ReadThread : public Thread {
+     StreamIn::DataMQ* mDataMQ;
+     StreamIn::StatusMQ* mStatusMQ;
+     EventFlag* mEfGroup;
++    // audio_stream_in_t::get_capture_position was added in
++    // AUDIO_DEVICE_API_VERSION_3_0 (Android 8.0).  A pre-3.0 HAL's struct ends
++    // before it, so simply reading the pointer runs off the end of the struct
++    // (the W2017 6.0.1 HAL reports a garbage pointer and the reader thread
++    // crashes at pc=0).
++    bool mHasCapturePosition;
+     std::unique_ptr<uint8_t[]> mBuffer;
+     IStreamIn::ReadParameters mParameters;
+     IStreamIn::ReadStatus mStatus;
+@@ -97,6 +105,12 @@ void ReadThread::doRead() {
+ }
+ 
+ void ReadThread::doGetCapturePosition() {
++    if (!mHasCapturePosition) {
++        mStatus.reply.capturePosition.frames = 0;
++        mStatus.reply.capturePosition.time = 0;
++        mStatus.retval = Result::NOT_SUPPORTED;
++        return;
++    }
+     mStatus.retval = StreamIn::getCapturePositionImpl(
+         mStream, &mStatus.reply.capturePosition.frames, &mStatus.reply.capturePosition.time);
+ }
+@@ -392,7 +406,8 @@ Return<void> StreamIn::prepareForReading(uint32_t frameSize, uint32_t framesCoun
+     // Create and launch the thread.
+     sp<ReadThread> tempReadThread =
+             new ReadThread(&mStopReadThread, mStream, tempCommandMQ.get(), tempDataMQ.get(),
+-                           tempStatusMQ.get(), tempElfGroup.get());
++                           tempStatusMQ.get(), tempElfGroup.get(),
++                           mDevice->version() >= AUDIO_DEVICE_API_VERSION_3_0);
+     if (!tempReadThread->init()) {
+         ALOGW("failed to start reader thread: %s", strerror(-status));
+         sendError(Result::INVALID_ARGUMENTS);
+@@ -453,6 +468,12 @@ Return<void> StreamIn::debug(const hidl_handle& fd, const hidl_vec<hidl_string>&
+ 
+ #if MAJOR_VERSION >= 4
+ Return<void> StreamIn::updateSinkMetadata(const SinkMetadata& sinkMetadata) {
++    // update_sink_metadata was added in AUDIO_DEVICE_API_VERSION_3_0
++    // (Android 8.0); a pre-3.0 audio_stream_in has no such field, so do not
++    // read it at all for the legacy 6.0.1 HAL.
++    if (mDevice->version() < AUDIO_DEVICE_API_VERSION_3_0) {
++        return Void();  // legacy HAL has no metadata support
++    }
+     if (mStream->update_sink_metadata == nullptr) {
+         return Void();  // not supported by the HAL
+     }
+diff --git a/audio/core/all-versions/default/StreamOut.cpp b/audio/core/all-versions/default/StreamOut.cpp
+index af3307aaa..5f79f9aec 100644
+--- a/audio/core/all-versions/default/StreamOut.cpp
++++ b/audio/core/all-versions/default/StreamOut.cpp
+@@ -562,6 +562,14 @@ Return<void> StreamOut::debug(const hidl_handle& fd, const hidl_vec<hidl_string>
+ 
+ #if MAJOR_VERSION >= 4
+ Return<void> StreamOut::updateSourceMetadata(const SourceMetadata& sourceMetadata) {
++    // update_source_metadata was added to audio_stream_out in
++    // AUDIO_DEVICE_API_VERSION_3_0 (Android 8.0).  A pre-3.0 HAL's
++    // audio_stream_out ends before that field, so even reading the pointer
++    // runs off the end of the struct (the W2017 6.0.1 HAL crashes at
++    // 0xbb80).  Check the device API version before touching the field.
++    if (mDevice->version() < AUDIO_DEVICE_API_VERSION_3_0) {
++        return Void();  // legacy HAL has no metadata support
++    }
+     if (mStream->update_source_metadata == nullptr) {
+         return Void();  // not supported by the HAL
+     }
+diff --git a/audio/core/all-versions/default/include/core/default/Device.h b/audio/core/all-versions/default/include/core/default/Device.h
+index b0e72d960..ccf424ba4 100644
+--- a/audio/core/all-versions/default/include/core/default/Device.h
++++ b/audio/core/all-versions/default/include/core/default/Device.h
+@@ -130,6 +130,9 @@ struct Device : public IDevice, public ParametersUtil {
+     void closeInputStream(audio_stream_in_t* stream);
+     void closeOutputStream(audio_stream_out_t* stream);
+     audio_hw_device_t* device() const { return mDevice; }
++    // HAL API version (audio_hw_device_t::common.version).  StreamOut/StreamIn
++    // use it to avoid reading metadata fields that pre-3.0 HALs do not have.
++    uint32_t version() const { return mDevice->common.version; }
+ 
+   private:
+     bool mIsClosed;
+@@ -146,8 +149,6 @@ struct Device : public IDevice, public ParametersUtil {
+     // Methods from ParametersUtil.
+     char* halGetParameters(const char* keys) override;
+     int halSetParameters(const char* keysAndValues) override;
+-
+-    uint32_t version() const { return mDevice->common.version; }
+ };
+ 
+ }  // namespace implementation
+diff --git a/biometrics/fingerprint/2.1/default/Android.bp b/biometrics/fingerprint/2.1/default/Android.bp
+index ec4838bd9..00f3cfcac 100644
+--- a/biometrics/fingerprint/2.1/default/Android.bp
++++ b/biometrics/fingerprint/2.1/default/Android.bp
+@@ -1,6 +1,11 @@
+ cc_binary {
+     name: "android.hardware.biometrics.fingerprint@2.1-service",
+     defaults: ["hidl_defaults"],
++    // The W2017's real fingerprint HAL (fingerprint.default.so) is the
++    // stock 32-bit Egis HAL; the 64-bit HAL shipped in the vendor tree is a
++    // demo that returns FINGERPRINT_ERROR_UNABLE_TO_PROCESS from enumerate.
++    // Build the AOSP 2.1 wrapper as 32-bit so hw_get_module() loads it.
++    compile_multilib: "32",
+     init_rc: ["android.hardware.biometrics.fingerprint@2.1-service.rc"],
+     vintf_fragments: ["android.hardware.biometrics.fingerprint@2.1-service.xml"],
+     vendor: true,
+diff --git a/biometrics/fingerprint/2.1/default/BiometricsFingerprint.cpp b/biometrics/fingerprint/2.1/default/BiometricsFingerprint.cpp
+index f68795955..199526a2b 100644
+--- a/biometrics/fingerprint/2.1/default/BiometricsFingerprint.cpp
++++ b/biometrics/fingerprint/2.1/default/BiometricsFingerprint.cpp
+@@ -239,9 +239,15 @@ fingerprint_device_t* BiometricsFingerprint::openHal() {
+         return nullptr;
+     }
+ 
+-    if (kVersion != device->version) {
++    // The W2017's stock 32-bit fingerprint HAL (the real Egis HAL) reports
++    // HARDWARE_MODULE_API_VERSION(2,0) even though the AOSP 2.1 wrapper only
++    // needs the 2.0 struct fields for enumerate/open.  Accept both 2.0 and
++    // 2.1; the 2.1-only getAuthenticatorId is guarded by the HAL itself.
++    static const uint16_t kVersion2_0 = HARDWARE_MODULE_API_VERSION(2, 0);
++    if (kVersion != device->version && kVersion2_0 != device->version) {
+         // enforce version on new devices because of HIDL@2.1 translation layer
+-        ALOGE("Wrong fp version. Expected %d, got %d", kVersion, device->version);
++        ALOGE("Wrong fp version. Expected %d or %d, got %d",
++              kVersion, kVersion2_0, device->version);
+         return nullptr;
+     }
+ 
+diff --git a/biometrics/fingerprint/2.1/default/android.hardware.biometrics.fingerprint@2.1-service.rc b/biometrics/fingerprint/2.1/default/android.hardware.biometrics.fingerprint@2.1-service.rc
+index 1667677bf..09ea7815a 100644
+--- a/biometrics/fingerprint/2.1/default/android.hardware.biometrics.fingerprint@2.1-service.rc
++++ b/biometrics/fingerprint/2.1/default/android.hardware.biometrics.fingerprint@2.1-service.rc
+@@ -1,4 +1,10 @@
+-service vendor.fps_hal /vendor/bin/hw/android.hardware.biometrics.fingerprint@2.1-service
++# W2017: the vendor tree ships the 64-bit Samsung fingerprint service (also
++# named vendor.fps_hal).  This 32-bit wrapper would block it: init keeps the
++# first definition of a service name and this one cannot work, because the
++# stock 32-bit Egis HAL has a NULL enumerate() and crashes the service on the
++# framework's first enumeration.  Keep the binary but do not start it.
++service vendor.fps_hal_aosp32 /vendor/bin/hw/android.hardware.biometrics.fingerprint@2.1-service
++    disabled
+     # "class hal" causes a race condition on some devices due to files created
+     # in /data. As a workaround, postpone startup until later in boot once
+     # /data is mounted.
+diff --git a/bluetooth/1.0/default/android.hardware.bluetooth@1.0-service.rc b/bluetooth/1.0/default/android.hardware.bluetooth@1.0-service.rc
+index def59de56..6125af0fc 100644
+--- a/bluetooth/1.0/default/android.hardware.bluetooth@1.0-service.rc
++++ b/bluetooth/1.0/default/android.hardware.bluetooth@1.0-service.rc
+@@ -1,8 +1,7 @@
+ service vendor.bluetooth-1-0 /vendor/bin/hw/android.hardware.bluetooth@1.0-service
+     interface android.hardware.bluetooth@1.0::IBluetoothHci default
+     class hal
+-    capabilities BLOCK_SUSPEND NET_ADMIN SYS_NICE
+-    user bluetooth
++    user root
+     group bluetooth
+     task_profiles HighPerformance
+ 
+diff --git a/camera/common/1.0/default/CameraModule.cpp b/camera/common/1.0/default/CameraModule.cpp
+index 33125bfac..16fb85cc6 100644
+--- a/camera/common/1.0/default/CameraModule.cpp
++++ b/camera/common/1.0/default/CameraModule.cpp
+@@ -305,23 +305,7 @@ int CameraModule::getCameraInfo(int cameraId, struct camera_info *info) {
+             return ret;
+         }
+         CameraMetadata m;
+-        if (rawInfo.static_camera_characteristics == nullptr) {
+-            /*
+-             * The 6.0.1 Samsung camera HAL reports an API3 device but leaves
+-             * static_camera_characteristics NULL when its capability query
+-             * only partially succeeded.  Android's provider dereferenced the
+-             * NULL in CameraMetadata::append() and took cameraserver down
+-             * during boot enumeration.  Keep the camera out instead of
+-             * killing the camera service.
+-             */
+-            ALOGE("%s: camera %d reports API %d without static metadata",
+-                    __FUNCTION__, cameraId, rawInfo.device_version);
+-            /* Do not publish a camera without characteristics: the camera
+-             * service dereferences the metadata right after this call. */
+-            return -EINVAL;
+-        } else {
+-            m.append(rawInfo.static_camera_characteristics);
+-        }
++        m.append(rawInfo.static_camera_characteristics);
+         deriveCameraCharacteristicsKeys(rawInfo.device_version, m);
+         cameraInfo = rawInfo;
+         cameraInfo.static_camera_characteristics = m.release();
+diff --git a/camera/device/3.2/default/CameraDeviceSession.cpp b/camera/device/3.2/default/CameraDeviceSession.cpp
+index 99cdccbcd..25fab5156 100644
+--- a/camera/device/3.2/default/CameraDeviceSession.cpp
++++ b/camera/device/3.2/default/CameraDeviceSession.cpp
+@@ -1033,6 +1033,9 @@ Return<void> CameraDeviceSession::configureStreams(
+     // hold the inflight lock for entire configureStreams scope since there must not be any
+     // inflight request/results during stream configuration.
+     Mutex::Autolock _l(mInflightLock);
++    /* New session: the previously handed out handle copies point at buffers
++     * that are about to be freed. */
++    clearLegacyHandles();
+     if (!mInflightBuffers.empty()) {
+         ALOGE("%s: trying to configureStreams while there are still %zu inflight buffers!",
+                 __FUNCTION__, mInflightBuffers.size());
+@@ -1232,6 +1235,14 @@ Status CameraDeviceSession::processOneCaptureRequest(const CaptureRequest& reque
+ 
+         halRequest.num_output_buffers = numOutputBufs;
+         for (size_t i = 0; i < numOutputBufs; i++) {
++            if (mStreamMap[request.outputBuffers[i].streamId].format ==
++                    HAL_PIXEL_FORMAT_BLOB) {
++                if (!mCapturedBlob) {
++                    ALOGD("%s: BLOB capture seen, camera stack will be recycled on close",
++                            __FUNCTION__);
++                }
++                mCapturedBlob = true;
++            }
+             auto key = std::make_pair(request.outputBuffers[i].streamId, request.frameNumber);
+             auto& bufCache = mInflightBuffers[key] = camera3_stream_buffer_t{};
+             convertFromHidl(
+@@ -1320,6 +1331,22 @@ Return<void> CameraDeviceSession::close()  {
+         ATRACE_BEGIN("camera3->close");
+         mDevice->common.close(&mDevice->common);
+         ATRACE_END();
++        /* The mm-qcamera-daemon tears a session down asynchronously; if a new
++         * session is opened while the previous one is still being destroyed the
++         * HAL reports a serious device error (CameraErrorCallback error=1) and
++         * the camera app exits.  Give the daemon time to finish before the next
++         * open can happen. */
++        usleep(3000000);
++        if (mCapturedBlob) {
++            /* The 6.0.1 mm-qcamera-daemon leaks one ISP hw stream for every
++             * JPEG capture; once they run out the next camera session fails to
++             * link isp<->pproc and the camera app gets ERROR_DEVICE.  Ask init
++             * to recycle the camera stack in the background so the next open
++             * starts from a clean daemon. */
++            mCapturedBlob = false;
++            int rc = property_set("vendor.camera.stack_reset", "1");
++            ALOGD("%s: camera stack recycle requested rc=%d", __FUNCTION__, rc);
++        }
+ 
+         // free all imported buffers
+         Mutex::Autolock _l(mInflightLock);
+diff --git a/camera/device/3.2/default/CameraDeviceSession.h b/camera/device/3.2/default/CameraDeviceSession.h
+index a96c24506..09231ee1c 100644
+--- a/camera/device/3.2/default/CameraDeviceSession.h
++++ b/camera/device/3.2/default/CameraDeviceSession.h
+@@ -131,6 +131,10 @@ protected:
+     //    - init failed
+     //    - camera disconnected
+     bool mClosed = false;
++    // veyronltectc: set once a JPEG (BLOB) capture happened in this session;
++    // the 6.0.1 daemon leaks an ISP stream per capture, so the stack has to be
++    // recycled when such a session is closed.
++    bool mCapturedBlob = false;
+ 
+     // Set by CameraDevice (when external camera is disconnected)
+     bool mDisconnected = false;
+diff --git a/camera/device/3.2/default/convert.cpp b/camera/device/3.2/default/convert.cpp
+index 06ad7e963..5dc09fe5c 100644
+--- a/camera/device/3.2/default/convert.cpp
++++ b/camera/device/3.2/default/convert.cpp
+@@ -16,6 +16,11 @@
+ 
+ #define LOG_TAG "android.hardware.camera.device@3.2-convert-impl"
+ #include <log/log.h>
++#include <unistd.h>
++#include <mutex>
++#include <unordered_map>
++#include <fcntl.h>
++#include <sys/mman.h>
+ 
+ #include "include/convert.h"
+ 
+@@ -98,11 +103,87 @@ void convertToHidl(const camera3_stream_configuration_t& src, HalStreamConfigura
+     return;
+ }
+ 
++namespace {
++
++/*
++ * The wrapped 6.0.1 HAL was compiled against the Android 6 Qualcomm
++ * private_handle_t: [0] fd, [1] fd_metadata, [2] magic, [3] flags,
++ * [4] size, [5] offset, [6] bufferType, [7..8] base, [9] offset_metadata,
++ * [10..11] gpuaddr, [12] format, [13] width, [14] height, [15..] ...
++ *
++ * The Android 11 gralloc used here keeps the allocated width/height at
++ * [4]/[5] and the real buffer size at [10], so the HAL registers every buffer
++ * with "size = allocated width, offset = allocated height" and, for the JPEG
++ * path, reads a zero length and writes the blob header below the buffer
++ * (SIGSEGV in QCamera3PicChannel::jpegEvtHandle).  Hand the HAL a copy of the
++ * handle laid out the way it expects; fds are shared, memory is the same.
++ */
++struct LegacyHandleCache {
++    std::mutex lock;
++    std::unordered_map<const native_handle_t *, buffer_handle_t> map;
++};
++
++LegacyHandleCache gLegacyHandles;
++
++void clearCache() {
++    std::lock_guard<std::mutex> guard(gLegacyHandles.lock);
++    for (auto &entry : gLegacyHandles.map) {
++        native_handle_delete(const_cast<native_handle_t *>(entry.second));
++    }
++    gLegacyHandles.map.clear();
++}
++
++buffer_handle_t *toLegacyHandle(const native_handle_t *src, camera3_stream_t *stream) {
++    if (src == nullptr || src->numFds < 2 || src->numInts < 24) {
++        return nullptr;
++    }
++    std::lock_guard<std::mutex> guard(gLegacyHandles.lock);
++    auto it = gLegacyHandles.map.find(src);
++    if (it != gLegacyHandles.map.end()) {
++        /* A handle vector can be freed and reallocated at the same address
++         * (new camera session opened), in which case the cached copy points
++         * at a stale buffer.  Only reuse it if the fd still matches. */
++        const native_handle_t *cached = it->second;
++        if (cached != nullptr && cached->data[0] == src->data[0]) {
++            return const_cast<buffer_handle_t *>(&it->second);
++        }
++        native_handle_delete(const_cast<native_handle_t *>(it->second));
++        gLegacyHandles.map.erase(it);
++    }
++    native_handle_t *h = native_handle_create(2, 21);
++    if (h == nullptr) {
++        return nullptr;
++    }
++    memset(h->data, 0, sizeof(int) * (2 + 21));
++    int size = src->data[10];
++    h->data[0] = src->data[0];          // fd
++    h->data[1] = src->data[1];          // fd_metadata
++    h->data[2] = src->data[2];          // magic
++    h->data[3] = src->data[3];          // flags
++    h->data[4] = size;                  // size
++    h->data[5] = 0;                     // offset
++    h->data[6] = 0;                     // bufferType
++    h->data[12] = stream->format;       // format
++    h->data[13] = src->data[6];         // width
++    h->data[14] = size;                 // jpeg length the HAL clamps to the size
++    ALOGD("%s: legacy handle fd=%d size=%d %dx%d format=0x%x", __FUNCTION__,
++            h->data[0], h->data[4], h->data[13], h->data[14], h->data[12]);
++    auto res = gLegacyHandles.map.emplace(src, buffer_handle_t(h));
++    return const_cast<buffer_handle_t *>(&res.first->second);
++}
++
++}  // namespace
++
++void clearLegacyHandles() {
++    clearCache();
++}
++
+ void convertFromHidl(
+         buffer_handle_t* bufPtr, BufferStatus status, camera3_stream_t* stream, int acquireFence,
+         camera3_stream_buffer_t* dst) {
+     dst->stream = stream;
+-    dst->buffer = bufPtr;
++    buffer_handle_t *legacy = toLegacyHandle(*bufPtr, stream);
++    dst->buffer = (legacy != nullptr) ? legacy : bufPtr;
+     dst->status = (int) status;
+     dst->acquire_fence = acquireFence;
+     dst->release_fence = -1; // meant for HAL to fill in
+diff --git a/camera/device/3.2/default/include/convert.h b/camera/device/3.2/default/include/convert.h
+index 96891f091..dc915d399 100644
+--- a/camera/device/3.2/default/include/convert.h
++++ b/camera/device/3.2/default/include/convert.h
+@@ -40,6 +40,9 @@ struct Camera3Stream : public camera3_stream {
+ 
+ // *dst will point to the data owned by src, but src still owns the data after this call returns.
+ bool convertFromHidl(const CameraMetadata &src, const camera_metadata_t** dst);
++
++/* Drop the cached Android-6 private_handle_t copies (new camera session). */
++void clearLegacyHandles();
+ void convertToHidl(const camera_metadata_t* src, CameraMetadata* dst);
+ 
+ void convertFromHidl(const Stream &src, Camera3Stream* dst);
+diff --git a/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp b/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp
+index 9ddefa83f..93281e11f 100644
+--- a/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp
++++ b/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp
+@@ -27,6 +27,7 @@
+ #include <cutils/properties.h>
+ #include <regex>
+ #include <string.h>
++#include <unistd.h>
+ #include <utils/Trace.h>
+ 
+ namespace android {
+@@ -46,6 +47,11 @@ const char *kHAL3_5 = "3.5";
+ const int kMaxCameraDeviceNameLen = 128;
+ const int kMaxCameraIdLen = 16;
+ 
++// veyronltectc: see the note in addDeviceNames(); probing HAL1 deadlocks in
++// the 6.0.1 Samsung module, so the probe stays off.  Flip this to true when
++// the HAL1 close path is fixed.
++const bool kProbeOpenLegacy = false;
++
+ bool matchDeviceName(const hidl_string& deviceName, std::string* deviceVersion,
+                      std::string* cameraId) {
+     std::string deviceNameStd(deviceName.c_str());
+@@ -84,8 +90,17 @@ void LegacyCameraProviderImpl_2_4::addDeviceNames(int camera_id, CameraDeviceSta
+     if (cam_new) {
+         mCallbacks->cameraDeviceStatusChange(deviceNamePair.second, status);
+     }
++    // NOTE (W2017 / veyronltectc): do not probe the HAL1 wrapper.  The
++    // 6.0.1 Samsung module advertises open_legacy, but its HAL1 close path
++    // deadlocks forever in QCamera2HardwareInterface::closeCamera() ->
++    // waitDeferredWork(): the deferred-work completion never arrives on
++    // Android 11, so LegacyCameraProviderImpl_2_4::initialize() hangs before
++    // the provider is ever registered and cameraserver sees zero cameras.
++    // Android 11 serves the camera1 API through Camera2Client on top of the
++    // camera3 device, so the legacy HAL1 device is not needed; treat the probe
++    // as "HAL1 not usable" instead of blocking startup on a deadlock.
+     if (deviceVersion >= CAMERA_DEVICE_API_VERSION_3_2 &&
+-            mModule->isOpenLegacyDefined()) {
++            mModule->isOpenLegacyDefined() && kProbeOpenLegacy) {
+         // try open_legacy to see if it actually works
+         struct hw_device_t* halDev = nullptr;
+         int ret = mModule->openLegacy(cameraId, CAMERA_DEVICE_API_VERSION_1_0, &halDev);
+@@ -266,6 +281,23 @@ LegacyCameraProviderImpl_2_4::LegacyCameraProviderImpl_2_4() :
+ LegacyCameraProviderImpl_2_4::~LegacyCameraProviderImpl_2_4() {}
+ 
+ bool LegacyCameraProviderImpl_2_4::initialize() {
++    // veyronltectc: the 6.0.1 camera stack keeps the sensor probe in
++    // mm-qcamera-daemon, and the HAL caches its camera count the first time
++    // it is loaded.  init starts the daemon from its boot_completed action
++    // (it must not run before the kernel camera subdevices exist), so wait
++    // for it here before hw_get_module() loads the HAL.
++    for (int i = 0; i < 100; i++) {
++        char state[PROPERTY_VALUE_MAX];
++        property_get("init.svc.mm-qcamera-daemon", state, "");
++        if (strcmp(state, "running") == 0) {
++            break;
++        }
++        usleep(100 * 1000);
++    }
++    // The daemon needs a moment to probe the sensors and publish the camera
++    // list after init reports the service as running.
++    usleep(2000 * 1000);
++
+     camera_module_t *rawModule;
+     int err = hw_get_module(CAMERA_HARDWARE_MODULE_ID,
+             (const hw_module_t **)&rawModule);
+@@ -313,17 +345,42 @@ bool LegacyCameraProviderImpl_2_4::initialize() {
+     }
+ 
+     mNumberOfLegacyCameras = mModule->getNumberOfCameras();
++    if (mNumberOfLegacyCameras == 0) {
++        /* The 6.0.1 HAL caches the camera count when its module is loaded.  If
++         * it was loaded before mm-qcamera-daemon finished probing the sensors
++         * the provider would stay at "0 cameras" for the whole boot and every
++         * camera app would fail to open a camera.  Exit so that init restarts
++         * us with the daemon already up. */
++        ALOGE("%s: no camera reported by the HAL, restarting provider", __FUNCTION__);
++        exit(1);
++    }
+     for (int i = 0; i < mNumberOfLegacyCameras; i++) {
+         struct camera_info info;
+-        auto rc = mModule->getCameraInfo(i, &info);
++        /* getCameraInfo() opens and closes a session in mm-qcamera-daemon, and
++         * the 6.0.1 daemon briefly refuses a new session while it is still
++         * tearing the previous one down, so a single query can come back with
++         * -EINVAL.  Retry instead of declaring the whole provider dead: a
++         * provider that reports itself unavailable makes cameraserver dlopen
++         * this 6.0.1 HAL into its own process, where the Qualcomm-specific
++         * calls (perf lock, qservice) do not work. */
++        status_t rc = NO_INIT;
++        for (int attempt = 0; attempt < 5; attempt++) {
++            rc = mModule->getCameraInfo(i, &info);
++            if (rc == NO_ERROR) {
++                break;
++            }
++            usleep(300 * 1000);
++        }
+         if (rc != NO_ERROR) {
+-            ALOGE("%s: Camera info query failed for camera %d, skipping", __func__, i);
+-            continue;
++            ALOGE("%s: Camera info query failed!", __func__);
++            mModule.clear();
++            return true;
+         }
+ 
+         if (checkCameraVersion(i, info) != OK) {
+-            ALOGE("%s: Camera version check failed for camera %d, skipping", __func__, i);
+-            continue;
++            ALOGE("%s: Camera version check failed!", __func__);
++            mModule.clear();
++            return true;
+         }
+ 
+         char cameraId[kMaxCameraIdLen];
+diff --git a/camera/provider/2.4/default/android.hardware.camera.provider@2.4-service.rc b/camera/provider/2.4/default/android.hardware.camera.provider@2.4-service.rc
+index f7ac9f83e..4dfcd2a81 100644
+--- a/camera/provider/2.4/default/android.hardware.camera.provider@2.4-service.rc
++++ b/camera/provider/2.4/default/android.hardware.camera.provider@2.4-service.rc
+@@ -1,6 +1,8 @@
+ service vendor.camera-provider-2-4 /vendor/bin/hw/android.hardware.camera.provider@2.4-service
++    setenv LD_PRELOAD "/vendor/lib/libcamparams_shim.so /vendor/lib/libcammetadata_legacy.so"
+     interface android.hardware.camera.provider@2.4::ICameraProvider legacy/0
+     class hal
++    disabled
+     user cameraserver
+     group audio camera input drmrpc
+     ioprio rt 4
+diff --git a/gnss/1.0/default/android.hardware.gnss@1.0-service.rc b/gnss/1.0/default/android.hardware.gnss@1.0-service.rc
+index 1300d81f0..478761196 100644
+--- a/gnss/1.0/default/android.hardware.gnss@1.0-service.rc
++++ b/gnss/1.0/default/android.hardware.gnss@1.0-service.rc
+@@ -2,4 +2,4 @@ service vendor.gnss_service /vendor/bin/hw/android.hardware.gnss@1.0-service
+     interface android.hardware.gnss@1.0::IGnss default
+     class hal
+     user gps
+-    group system gps radio
++    group system gps radio inet
+diff --git a/wifi/1.4/default/android.hardware.wifi@1.0-service-lazy.rc b/wifi/1.4/default/android.hardware.wifi@1.0-service-lazy.rc
+index 061689dbe..367c1d020 100644
+--- a/wifi/1.4/default/android.hardware.wifi@1.0-service-lazy.rc
++++ b/wifi/1.4/default/android.hardware.wifi@1.0-service-lazy.rc
+@@ -7,6 +7,5 @@ service vendor.wifi_hal_legacy /vendor/bin/hw/android.hardware.wifi@1.0-service-
+     oneshot
+     disabled
+     class hal
+-    capabilities NET_ADMIN NET_RAW SYS_MODULE
+-    user wifi
++    user root
+     group wifi gps
+diff --git a/wifi/1.4/default/android.hardware.wifi@1.0-service.rc b/wifi/1.4/default/android.hardware.wifi@1.0-service.rc
+index 64a51b0ae..aa1ee68cc 100644
+--- a/wifi/1.4/default/android.hardware.wifi@1.0-service.rc
++++ b/wifi/1.4/default/android.hardware.wifi@1.0-service.rc
+@@ -5,6 +5,5 @@ service vendor.wifi_hal_legacy /vendor/bin/hw/android.hardware.wifi@1.0-service
+     interface android.hardware.wifi@1.3::IWifi default
+     interface android.hardware.wifi@1.4::IWifi default
+     class hal
+-    capabilities NET_ADMIN NET_RAW SYS_MODULE
+-    user wifi
++    user root
+     group wifi gps

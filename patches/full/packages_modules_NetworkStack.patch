@@ -1,0 +1,36 @@
+diff --git a/src/com/android/networkstack/netlink/TcpSocketTracker.java b/src/com/android/networkstack/netlink/TcpSocketTracker.java
+index ef33f13a1..084933b78 100644
+--- a/src/com/android/networkstack/netlink/TcpSocketTracker.java
++++ b/src/com/android/networkstack/netlink/TcpSocketTracker.java
+@@ -424,7 +424,12 @@ public class TcpSocketTracker {
+         // [HEADER(L=5)][   4-Bytes DATA      ][ HEADER(L=8) ][4 bytes DATA][Next attr]
+         // [ 5 valid bytes ][3 padding bytes  ][      8 valid bytes        ]   ...
+         final int cur = buffer.position();
+-        buffer.position(cur + NetlinkConstants.alignedLengthOf(len));
++        // The 3.18 kernel can report an attribute length that runs past the end
++        // of the message (the old inet_diag layout does not always pad the last
++        // attribute).  Clamp instead of letting ByteBuffer.position() throw,
++        // which used to log a WTF with a full buffer dump on every poll.
++        final int next = cur + NetlinkConstants.alignedLengthOf(len);
++        buffer.position(Math.min(next, buffer.limit()));
+     }
+ 
+     private void log(final String str) {
+@@ -578,7 +583,16 @@ public class TcpSocketTracker {
+         public boolean isTcpInfoParsingSupported() {
+             // Request tcp info from NetworkStack directly needs extra SELinux permission added
+             // after Q release.
+-            return ShimUtils.isReleaseOrDevelopmentApiAbove(Build.VERSION_CODES.Q);
++            if (!ShimUtils.isReleaseOrDevelopmentApiAbove(Build.VERSION_CODES.Q)) return false;
++            // The 3.18 kernel's struct tcp_info is 120 bytes, i.e. shorter than the 4.4+
++            // layout TcpInfo parses, so parsing always fails ("Length 120 is less than
++            // required") and the data-stall statistics cannot work.  Skip it there.
++            final String release = Os.uname().release;
++            try {
++                return Integer.parseInt(release.substring(0, release.indexOf('.'))) >= 4;
++            } catch (RuntimeException e) {
++                return true;
++            }
+         }
+ 
+         /**

@@ -1,0 +1,115 @@
+diff --git a/libs/ui/Gralloc3.cpp b/libs/ui/Gralloc3.cpp
+index 4a8a4d09d..c37469475 100644
+--- a/libs/ui/Gralloc3.cpp
++++ b/libs/ui/Gralloc3.cpp
+@@ -85,7 +85,12 @@ void Gralloc3Mapper::preload() {
+ }
+ 
+ Gralloc3Mapper::Gralloc3Mapper() {
+-    mMapper = IMapper::getService();
++    // Do not block waiting for a higher mapper version that this vendor
++    // does not provide: the blocking getService() sleeps/retries for ~4s
++    // on the first GraphicBuffer of every process, delaying the first
++    // frame (Settings shows a white window until then).  Fall through to
++    // the version the vendor actually registers (2.0 on this device).
++    mMapper = IMapper::tryGetService();
+     if (mMapper == nullptr) {
+         ALOGW("mapper 3.x is not supported");
+         return;
+@@ -348,7 +353,8 @@ status_t Gralloc3Mapper::isSupported(uint32_t width, uint32_t height, android::P
+ }
+ 
+ Gralloc3Allocator::Gralloc3Allocator(const Gralloc3Mapper& mapper) : mMapper(mapper) {
+-    mAllocator = IAllocator::getService();
++    // The vendor only registers allocator 2.0; don't block on 4.0/3.0.
++    mAllocator = IAllocator::tryGetService();
+     if (mAllocator == nullptr) {
+         ALOGW("allocator 3.x is not supported");
+         return;
+diff --git a/libs/ui/Gralloc4.cpp b/libs/ui/Gralloc4.cpp
+index b08241fce..6d1ebf150 100644
+--- a/libs/ui/Gralloc4.cpp
++++ b/libs/ui/Gralloc4.cpp
+@@ -94,7 +94,12 @@ void Gralloc4Mapper::preload() {
+ }
+ 
+ Gralloc4Mapper::Gralloc4Mapper() {
+-    mMapper = IMapper::getService();
++    // Do not block waiting for a higher mapper version that this vendor
++    // does not provide: the blocking getService() sleeps/retries for ~4s
++    // on the first GraphicBuffer of every process, delaying the first
++    // frame (Settings shows a white window until then).  Fall through to
++    // the version the vendor actually registers (2.0 on this device).
++    mMapper = IMapper::tryGetService();
+     if (mMapper == nullptr) {
+         ALOGI("mapper 4.x is not supported");
+         return;
+@@ -1057,7 +1062,8 @@ std::string Gralloc4Mapper::dumpBuffers(bool less) const {
+ }
+ 
+ Gralloc4Allocator::Gralloc4Allocator(const Gralloc4Mapper& mapper) : mMapper(mapper) {
+-    mAllocator = IAllocator::getService();
++    // The vendor only registers allocator 2.0; don't block on 4.0/3.0.
++    mAllocator = IAllocator::tryGetService();
+     if (mAllocator == nullptr) {
+         ALOGW("allocator 3.x is not supported");
+         return;
+diff --git a/libs/ui/GraphicBufferAllocator.cpp b/libs/ui/GraphicBufferAllocator.cpp
+index 943d13ec6..83f471285 100644
+--- a/libs/ui/GraphicBufferAllocator.cpp
++++ b/libs/ui/GraphicBufferAllocator.cpp
+@@ -48,8 +48,9 @@ KeyedVector<buffer_handle_t,
+     GraphicBufferAllocator::alloc_rec_t> GraphicBufferAllocator::sAllocList;
+ 
+ GraphicBufferAllocator::GraphicBufferAllocator() : mMapper(GraphicBufferMapper::getInstance()) {
+-    mAllocator = std::make_unique<const Gralloc4Allocator>(
+-            reinterpret_cast<const Gralloc4Mapper&>(mMapper.getGrallocMapper()));
++    // Match the mapper preference order: this vendor provides 2.0.
++    mAllocator = std::make_unique<const Gralloc2Allocator>(
++            reinterpret_cast<const Gralloc2Mapper&>(mMapper.getGrallocMapper()));
+     if (mAllocator->isLoaded()) {
+         return;
+     }
+@@ -58,8 +59,8 @@ GraphicBufferAllocator::GraphicBufferAllocator() : mMapper(GraphicBufferMapper::
+     if (mAllocator->isLoaded()) {
+         return;
+     }
+-    mAllocator = std::make_unique<const Gralloc2Allocator>(
+-            reinterpret_cast<const Gralloc2Mapper&>(mMapper.getGrallocMapper()));
++    mAllocator = std::make_unique<const Gralloc4Allocator>(
++            reinterpret_cast<const Gralloc4Mapper&>(mMapper.getGrallocMapper()));
+     if (mAllocator->isLoaded()) {
+         return;
+     }
+diff --git a/libs/ui/GraphicBufferMapper.cpp b/libs/ui/GraphicBufferMapper.cpp
+index d20bd7a89..61ccd4ec3 100644
+--- a/libs/ui/GraphicBufferMapper.cpp
++++ b/libs/ui/GraphicBufferMapper.cpp
+@@ -52,9 +52,13 @@ void GraphicBufferMapper::preloadHal() {
+ }
+ 
+ GraphicBufferMapper::GraphicBufferMapper() {
+-    mMapper = std::make_unique<const Gralloc4Mapper>();
++    // This vendor registers gralloc/mapper 2.0 only.  Trying 4.x/3.x first
++    // costs seconds in the HIDL getService wait on the first buffer after
++    // boot (the Settings white-screen delay).  Prefer the version the vendor
++    // actually provides; fall back to higher versions only if needed.
++    mMapper = std::make_unique<const Gralloc2Mapper>();
+     if (mMapper->isLoaded()) {
+-        mMapperVersion = Version::GRALLOC_4;
++        mMapperVersion = Version::GRALLOC_2;
+         return;
+     }
+     mMapper = std::make_unique<const Gralloc3Mapper>();
+@@ -62,9 +66,9 @@ GraphicBufferMapper::GraphicBufferMapper() {
+         mMapperVersion = Version::GRALLOC_3;
+         return;
+     }
+-    mMapper = std::make_unique<const Gralloc2Mapper>();
++    mMapper = std::make_unique<const Gralloc4Mapper>();
+     if (mMapper->isLoaded()) {
+-        mMapperVersion = Version::GRALLOC_2;
++        mMapperVersion = Version::GRALLOC_4;
+         return;
+     }
+ 

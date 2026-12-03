@@ -1,0 +1,115 @@
+diff --git a/res/layout/wallpaper_preview_card.xml b/res/layout/wallpaper_preview_card.xml
+index 67bd04d..d026802 100644
+--- a/res/layout/wallpaper_preview_card.xml
++++ b/res/layout/wallpaper_preview_card.xml
+@@ -19,7 +19,7 @@
+     android:layout_height="match_parent"
+     android:contentDescription="@string/wallpaper_preview_card_content_description">
+ 
+-    <ImageView
++    <com.android.wallpaper.widget.PreviewImageView
+         android:id="@+id/wallpaper_preview_image"
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
+diff --git a/src/com/android/wallpaper/picker/CategoryFragment.java b/src/com/android/wallpaper/picker/CategoryFragment.java
+index a90acc9..462cbaf 100755
+--- a/src/com/android/wallpaper/picker/CategoryFragment.java
++++ b/src/com/android/wallpaper/picker/CategoryFragment.java
+@@ -66,6 +66,7 @@ import com.android.wallpaper.picker.individual.IndividualPickerFragment.Thumbnai
+ import com.android.wallpaper.picker.individual.IndividualPickerFragment.WallpaperDestinationCallback;
+ import com.android.wallpaper.util.DeepLinkUtils;
+ import com.android.wallpaper.util.SizeCalculator;
++import com.android.wallpaper.util.SurfaceViewUtils;
+ import com.android.wallpaper.util.WallpaperConnection;
+ import com.android.wallpaper.util.WallpaperConnection.WallpaperConnectionListener;
+ import com.android.wallpaper.util.WallpaperSurfaceCallback;
+@@ -262,9 +263,12 @@ public class CategoryFragment extends AppbarFragment
+                 int minimumHeight = mRootContainer.getHeight() - mPreviewPager.getMeasuredHeight();
+                 mBottomSheetBehavior.setPeekHeight(minimumHeight);
+                 containerView.setMinimumHeight(minimumHeight);
+-                ((CardView) mHomePreview.getParent())
+-                        .setRadius(SizeCalculator.getPreviewCornerRadius(
+-                                getActivity(), homePreviewCard.getMeasuredWidth()));
++                final float homeCornerRadius = SizeCalculator.getPreviewCornerRadius(
++                        getActivity(), homePreviewCard.getMeasuredWidth());
++                ((CardView) mHomePreview.getParent()).setRadius(homeCornerRadius);
++                // Keep the surface view on the bounded hole-punch path; see
++                // SurfaceViewUtils#applyPreviewCornerRadius.
++                SurfaceViewUtils.applyPreviewCornerRadius(mWallpaperSurface, homeCornerRadius);
+                 if (mLockscreenPreview != null) {
+                     ((CardView) mLockscreenPreview.getParent())
+                             .setRadius(SizeCalculator.getPreviewCornerRadius(
+diff --git a/src/com/android/wallpaper/util/SurfaceViewUtils.java b/src/com/android/wallpaper/util/SurfaceViewUtils.java
+index 1656b1b..502e383 100644
+--- a/src/com/android/wallpaper/util/SurfaceViewUtils.java
++++ b/src/com/android/wallpaper/util/SurfaceViewUtils.java
+@@ -23,6 +23,18 @@ import android.view.SurfaceView;
+ /** Util class to generate surface view requests and parse responses */
+ public class SurfaceViewUtils {
+ 
++    /**
++     * Smallest corner radius applied to wallpaper preview surface views.
++     *
++     * <p>When the corner radius is 0, {@link SurfaceView} punches the hole for its surface with
++     * {@code Canvas.drawColor(0, PorterDuff.Mode.CLEAR)}. On this device's HWUI that call is not
++     * limited to the surface view's bounds/clip and clears the content of the whole window
++     * instead, which leaves the (translucent) ThemePicker window fully transparent, i.e. black.
++     * A non-zero radius makes SurfaceView use its bounded round-rect clear path instead. The
++     * radius below is sub-pixel at any sensible density, so it is not visible.</p>
++     */
++    private static final float MIN_PREVIEW_CORNER_RADIUS = 1f;
++
+     private static final String KEY_HOST_TOKEN = "host_token";
+     private static final String KEY_VIEW_WIDTH = "width";
+     private static final String KEY_VIEW_HEIGHT = "height";
+@@ -30,6 +42,16 @@ public class SurfaceViewUtils {
+     private static final String KEY_SURFACE_PACKAGE = "surface_package";
+     private static final String KEY_CALLBACK = "callback";
+ 
++    /**
++     * Applies a corner radius to a wallpaper preview surface view, clamped to a safe minimum.
++     *
++     * @param surfaceView the surface view used to preview the wallpaper
++     * @param radius the corner radius that should be used for the preview card
++     */
++    public static void applyPreviewCornerRadius(SurfaceView surfaceView, float radius) {
++        surfaceView.setCornerRadius(Math.max(radius, MIN_PREVIEW_CORNER_RADIUS));
++    }
++
+     /** Create a surface view request. */
+     public static Bundle createSurfaceViewRequest(SurfaceView surfaceView) {
+         Bundle bundle = new Bundle();
+diff --git a/src/com/android/wallpaper/util/WallpaperSurfaceCallback.java b/src/com/android/wallpaper/util/WallpaperSurfaceCallback.java
+index 1b39007..01f7042 100644
+--- a/src/com/android/wallpaper/util/WallpaperSurfaceCallback.java
++++ b/src/com/android/wallpaper/util/WallpaperSurfaceCallback.java
+@@ -27,6 +27,7 @@ import android.view.SurfaceView;
+ import android.widget.ImageView;
+ 
+ import androidx.annotation.Nullable;
++import androidx.cardview.widget.CardView;
+ import androidx.core.content.ContextCompat;
+ 
+ import com.android.wallpaper.R;
+@@ -100,6 +101,9 @@ public class WallpaperSurfaceCallback implements SurfaceHolder.Callback {
+             mListener.onSurfaceCreated();
+         }
+         mSurfaceCreated = true;
++        // Keep the surface on the bounded hole-punch path; see
++        // SurfaceViewUtils#applyPreviewCornerRadius.
++        SurfaceViewUtils.applyPreviewCornerRadius(mWallpaperSurface, getPreviewCardRadius());
+     }
+ 
+     @Override
+@@ -161,4 +165,11 @@ public class WallpaperSurfaceCallback implements SurfaceHolder.Callback {
+     public ImageView getHomeImageWallpaper() {
+         return mHomeImageWallpaper;
+     }
++
++    private float getPreviewCardRadius() {
++        if (mHomePreview.getParent() instanceof CardView) {
++            return ((CardView) mHomePreview.getParent()).getRadius();
++        }
++        return 0f;
++    }
+ }

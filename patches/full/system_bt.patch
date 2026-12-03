@@ -1,0 +1,96 @@
+diff --git a/hci/src/hci_layer.cc b/hci/src/hci_layer.cc
+index 976d91d56..806aec9d6 100644
+--- a/hci/src/hci_layer.cc
++++ b/hci/src/hci_layer.cc
+@@ -76,6 +76,9 @@ typedef struct {
+   void* context;
+   BT_HDR* command;
+   std::chrono::time_point<std::chrono::steady_clock> timestamp;
++  // [W2017] set once when the command had to be re-sent because the
++  // controller was still asleep when it was first transmitted.
++  bool retried;
+ } waiting_command_t;
+ 
+ // Using a define here, because it can be stringified for the property lookup
+@@ -85,7 +88,14 @@ typedef struct {
+ #define STRING_VALUE_OF(x) #x
+ 
+ // Abort if there is no response to an HCI command.
+-static const uint32_t COMMAND_PENDING_TIMEOUT_MS = 2000;
++/* [W2017] The stock Samsung controller firmware runs a vendor command
++ * (opcode 0xfd5b) during the first connection / link key handling, and while
++ * it is busy it does not answer normal commands such as
++ * HCI_Delete_Stored_Link_Key (0x0c12) within 2 s.  The stack then aborts the
++ * whole Bluetooth process ("hci_timeout_abort restarting the Bluetooth
++ * process"), which is the "first connection restarts Bluetooth" bug.  Allow
++ * a longer window before giving up. */
++static const uint32_t COMMAND_PENDING_TIMEOUT_MS = 5000;
+ static const uint32_t COMMAND_PENDING_MUTEX_ACQUIRE_TIMEOUT_MS = 500;
+ static const uint32_t COMMAND_TIMEOUT_RESTART_MS = 5000;
+ static const uint32_t ROOT_INFLAMMED_RESTART_MS = 5000;
+@@ -519,6 +529,7 @@ static void command_timed_out_log_info(void* original_wait_entry) {
+ // Print debugging information and quit. Don't dereference original_wait_entry.
+ static void command_timed_out(void* original_wait_entry) {
+   LOG_ERROR(LOG_TAG, "%s", __func__);
++
+   std::unique_lock<std::recursive_timed_mutex> lock(
+       commands_pending_response_mutex, std::defer_lock);
+   if (!lock.try_lock_for(std::chrono::milliseconds(
+@@ -531,6 +542,57 @@ static void command_timed_out(void* original_wait_entry) {
+     lock.unlock();
+   }
+ 
++  // [W2017] The controller is sometimes still in low power mode when the
++  // command is transmitted (Samsung bluesleep LPM wake race): the packet is
++  // only processed once another packet arrives.  Re-sending the very same
++  // command once wakes the controller and the completion then arrives
++  // normally, which avoids restarting Bluetooth for a mere wake-up hiccup.
++  {
++    waiting_command_t* we =
++        reinterpret_cast<waiting_command_t*>(original_wait_entry);
++    if (we != NULL && !we->retried && we->command != NULL) {
++      we->retried = true;
++      LOG_WARN(LOG_TAG,
++               "%s: re-sending command 0x%04x after timeout (LPM wake race)",
++               __func__, we->opcode);
++      {
++        std::lock_guard<std::recursive_timed_mutex> lock(
++            commands_pending_response_mutex);
++        we->timestamp = std::chrono::steady_clock::now();
++      }
++      packet_fragmenter->fragment_and_dispatch(we->command);
++      update_command_response_timer();
++      return;
++    }
++  }
++
++  // [W2017] Samsung/Broadcom vendor commands (0xfcxx / 0xfdxx) are sent by the
++  // vendor library and this firmware does not consistently answer them; the
++  // stack then aborts the whole Bluetooth process on the timeout, which is the
++  // "first connection to a brand new headset restarts Bluetooth" bug.  Drop
++  // only those vendor commands; normal commands keep the regular
++  // timeout -> restart recovery path.
++  {
++    waiting_command_t* vendor_cmd = NULL;
++    {
++      std::lock_guard<std::recursive_timed_mutex> lock(
++          commands_pending_response_mutex);
++      waiting_command_t* wait_entry =
++          reinterpret_cast<waiting_command_t*>(original_wait_entry);
++      if (wait_entry != NULL && (wait_entry->opcode & 0xFC00) == 0xFC00) {
++        list_remove(commands_pending_response, wait_entry);
++        vendor_cmd = wait_entry;
++      }
++    }
++    if (vendor_cmd != NULL) {
++      LOG_WARN(LOG_TAG, "%s: vendor command 0x%04x timed out, dropping it",
++               __func__, vendor_cmd->opcode);
++      osi_free(vendor_cmd);
++      update_command_response_timer();
++      return;
++    }
++  }
++
+   // Don't request a firmware dump for multiple hci timeouts
+   if (hci_firmware_log_fd != INVALID_FD) {
+     return;

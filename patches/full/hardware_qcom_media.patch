@@ -1,0 +1,44 @@
+diff --git a/msm8996/mm-video-v4l2/vidc/vdec/src/omx_vdec_v4l2.cpp b/msm8996/mm-video-v4l2/vidc/vdec/src/omx_vdec_v4l2.cpp
+index 77fb18ccd..05576bc36 100644
+--- a/msm8996/mm-video-v4l2/vidc/vdec/src/omx_vdec_v4l2.cpp
++++ b/msm8996/mm-video-v4l2/vidc/vdec/src/omx_vdec_v4l2.cpp
+@@ -5562,6 +5562,9 @@ OMX_ERRORTYPE  omx_vdec::use_output_buffer(
+     private_handle_t *handle = NULL;
+     OMX_U8 *buff = buffer;
+     struct v4l2_buffer buf;
++    ALOGE("VIDCDBG use_output_buffer port=%u bytes=%u buffer=%p enable_anb=%d use_anb=%d appData=%p dyn=%d",
++          (unsigned)port, (unsigned)bytes, buffer, m_enable_android_native_buffers,
++          m_use_android_native_buffers, appData, dynamic_buf_mode);
+     struct v4l2_plane plane[VIDEO_MAX_PLANES];
+     int extra_idx = 0;
+     (void) hComp;
+@@ -5628,6 +5631,8 @@ OMX_ERRORTYPE  omx_vdec::use_output_buffer(
+                 handle = (private_handle_t *)buff;
+                 privateAppData = appData;
+             }
++            ALOGE("VIDCDBG anb handle=%p fd=%d size=%u buff=%p", handle,
++                  handle ? handle->fd : -1, handle ? handle->size : 0, buff);
+             if (!handle) {
+                 DEBUG_PRINT_ERROR("handle is invalid");
+                 return OMX_ErrorBadParameter;
+@@ -5800,6 +5805,10 @@ OMX_ERRORTYPE  omx_vdec::use_output_buffer(
+         }
+         buf.m.planes = plane;
+         buf.length = drv_ctx.num_planes;
++        ALOGE("VIDCDBG out_prepare idx=%d type=%u len=%u fd0=%d fd1=%d userptr0=%#lx",
++              (int)i, (unsigned)buf.type, (unsigned)buf.length,
++              (int)plane[0].reserved[0], (int)(buf.length > 1 ? plane[1].reserved[0] : -1),
++              (unsigned long)plane[0].m.userptr);
+ 
+         if (ioctl(drv_ctx.video_driver_fd, VIDIOC_PREPARE_BUF, &buf)) {
+             DEBUG_PRINT_ERROR("Failed to prepare bufs");
+@@ -6353,6 +6362,9 @@ OMX_ERRORTYPE  omx_vdec::allocate_input_buffer(
+         DEBUG_PRINT_LOW("Set the input Buffer Idx: %d Addr: %p", i,
+                 drv_ctx.ptr_inputbuffer[i].bufferaddr);
+ 
++        ALOGE("VIDCDBG in_prepare idx=%d type=%u len=%u fd0=%d iondev=%d", (int)i,
++              (unsigned)buf.type, (unsigned)buf.length, (int)plane.reserved[0],
++              (int)drv_ctx.ip_buf_ion_info[i].ion_device_fd);
+         rc = ioctl(drv_ctx.video_driver_fd, VIDIOC_PREPARE_BUF, &buf);
+ 
+         if (rc) {

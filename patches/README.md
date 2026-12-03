@@ -7,6 +7,20 @@ project lives here as a patch and is applied to the checkout before a build
 this device until the script has run, and the patch set is part of this device
 tree's source of truth — review it here, not in the upstream projects.
 
+## 2026-12-03: consolidated full patch set (current)
+
+The source checkouts have been restored to their manifest revisions.  The
+complete W2017 delta for each touched project is now one patch under `full/`,
+generated from the verified device state and including the commits that used
+to live only in the source repositories.  `apply-patches.sh` applies this set;
+the 0001-0051 files below are kept as historical per-feature documentation and
+are no longer applied.
+
+The only working-tree artifact left outside the device/vendor/kernel repos is
+`external/chromium-webview/prebuilt/arm64/webview.apk`: the project stores it
+through Git LFS (the git blob is a 134-byte pointer), so the smudged APK is not
+a source change and is intentionally not in the patch set.
+
 ## bionic.patch (not applied)
 
 Leftover from an early debugging session (it disables the
