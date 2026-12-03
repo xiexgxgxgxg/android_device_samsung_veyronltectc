@@ -1,0 +1,44 @@
+commit b13f45885f8fdd593867a40a335f2ebadc4059a3
+Author: xiexgxgxgxg <xiangtaozichidexie@gmail.com>
+Date:   Thu Dec 3 13:34:52 2026 +0800
+
+    init: actually load the SELinux policy on veyronltectc
+    
+    SelinuxInitialize() returned before doing anything, with a comment about the
+    pisces 3.4 kernel.  On veyronltectc (3.18) that leaves every superblock
+    uninitialised in the kernel's SELinux LSM, so security.selinux xattr writes
+    fail with EOPNOTSUPP for every filesystem including tmpfs, and everything
+    TWRP writes into /system ends up u:object_r:unlabeled:s0.  GApps packages
+    (BitGApps, LiteGApps, ...) install their APKs that way and Google Play
+    services then dies on its own APK ("Permission denied" on GmsCore.apk).
+    
+    Load the policy as AOSP does.  TWRP still runs permissive, so nothing is
+    denied; the LSM only has to be initialised for labels to be storable, which
+    is what makes chcon/restorecon - and therefore system-mode GApps - work.
+    
+    Change-Id: Id0f4b61541d14df873f3e5b0ddb80efad3eb583c
+
+diff --git a/init/selinux.cpp b/init/selinux.cpp
+index 5563e94..70e31a7 100644
+--- a/init/selinux.cpp
++++ b/init/selinux.cpp
+@@ -383,11 +383,14 @@ bool LoadPolicy() {
+ 
+ void SelinuxInitialize() {
+     Timer t;
+-    // pisces: 3.4.35 kernel cannot load Android 9 SELinux policy;
+-    // skip it so recovery can boot (TWRP runs permissive).
+-    LOG(INFO) << "SELinux initialization skipped (pisces 3.4 kernel)";
+-    return;
+-
++    // W2017: do load the policy.  Skipping it (a leftover from the pisces 3.4
++    // bring-up) leaves every superblock uninitialised in the kernel's SELinux
++    // LSM, so security.selinux xattr writes fail with EOPNOTSUPP and every file
++    // TWRP writes into /system ends up u:object_r:unlabeled:s0.  GApps and any
++    // other zip that writes to /system then produce a system whose files cannot
++    // be read by the domains that need them (GMS dies on its own APK).
++    // TWRP still runs permissive, so nothing gets denied; we only need the LSM
++    // initialised so labels can be stored.
+     LOG(INFO) << "Loading SELinux policy";
+     if (!LoadPolicy()) {
+         LOG(FATAL) << "Unable to load SELinux policy";
