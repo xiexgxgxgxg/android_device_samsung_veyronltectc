@@ -166,6 +166,11 @@ BOARD_ROOT_EXTRA_FOLDERS := efs persist
 # Fingerprint
 TARGET_SEC_FP_HAL_VARIANT := bauth
 TARGET_SEC_FP_USES_PERCENTAGE_SAMPLES := true
+# The bauth HAL does not send FINGERPRINT_ERROR_CANCELED from cancel(), but
+# Settings' FingerprintEnrollFindSensor waits for it before launching the
+# enrolling activity.  Without this the first sample is captured, the client
+# cancels, no callback arrives and enrollment stalls until the 60 s timeout.
+TARGET_SEC_FP_CALL_NOTIFY_ON_CANCEL := true
 
 # Init
 TARGET_PLATFORM_DEVICE_BASE := "/devices/soc/"

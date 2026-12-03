@@ -255,6 +255,12 @@ on post-fs-data
     # relabel them now that the vendor sepolicy has the matching file_contexts.
     restorecon_recursive /mnt/vendor/persist
     restorecon_recursive /data/misc/radio
+    # The stock 6.0.1 bauth HAL stores its enrollment metadata and templates
+    # under /data/biometrics (not /data/vendor/biometrics, which belongs to the
+    # QTI sensor HAL).  Without this directory the first sample is captured but
+    # enroll storeMetaData fails with ENOENT and the HAL reports a vendor
+    # error: "未完成注册".  Create it before the late_start fps_hal opens it.
+    mkdir /data/biometrics 0770 system system
     restorecon_recursive /data/biometrics
 
     # This file is imported before init.rc's own `on post-fs-data` block (the
