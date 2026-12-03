@@ -155,13 +155,6 @@ on boot
     #Create NETMGR daemon socket area
     mkdir /dev/socket/netmgr 0750 radio radio
 
-    # The bauth fingerprint HAL stores its metadata/templates in
-    # /data/biometrics.  The on post-fs-data blocks can run before vold has
-    # mounted /data on a freshly formatted device, so create it here as well,
-    # in the boot trigger, where /data is guaranteed to be available.
-    mkdir /data/biometrics 0770 system system
-    restorecon_recursive /data/biometrics
-
     setprop wifi.interface wlan0
 
     setprop ro.telephony.call_ring.multiple false
@@ -262,14 +255,6 @@ on post-fs-data
     # relabel them now that the vendor sepolicy has the matching file_contexts.
     restorecon_recursive /mnt/vendor/persist
     restorecon_recursive /data/misc/radio
-    # The stock 6.0.1 bauth HAL stores its enrollment metadata and templates
-    # under /data/biometrics (not /data/vendor/biometrics, which belongs to the
-    # QTI sensor HAL).  Without this directory the first sample is captured but
-    # enroll storeMetaData fails with ENOENT and the HAL reports a vendor
-    # error: "未完成注册".  Create it before the late_start fps_hal opens it.
-    mkdir /data/biometrics 0770 system system
-    restorecon_recursive /data/biometrics
-
     # This file is imported before init.rc's own `on post-fs-data` block (the
     # import sits at the top of init.rc), so on a freshly formatted /data our
     # block runs *before* the platform creates /data/misc and /data/vendor and
@@ -277,6 +262,12 @@ on post-fs-data
     # mkdir is idempotent, so the platform block is a no-op on later boots.
     mkdir /data/misc 01771 system misc
     mkdir /data/vendor 0771 root root
+    # The stock bauth HAL was redirected to /data/vendor/bio (the string is the
+    # same length as its old /data/biometrics path).  This is under /data/vendor
+    # so init/vendor_init may create it; a directory at /data root is blocked by
+    # the system_data_root_file neverallow.
+    mkdir /data/vendor/bio 0770 system system
+    restorecon_recursive /data/vendor/bio
 
     # 6.0.1 mm-qcamera-daemon binds /data/misc/camera/cam_socket*.  The
     # restorecon also fixes up directories created by recovery, which have no
@@ -508,11 +499,6 @@ on property:persist.vendor.ssr.enable_ramdumps=0
 
 on property:sys.boot_completed=1
     write /dev/kmsg "Boot completed "
-    # The bauth fingerprint HAL stores metadata/templates in /data/biometrics.
-    # This trigger is after vold has mounted /data; the on boot trigger can
-    # still race the data mount on a freshly formatted device.
-    mkdir /data/biometrics 0770 system system
-    restorecon_recursive /data/biometrics
     # The 6.0.1 camera daemon probes the kernel camera subdevices when it
     # starts and reads their names from the media topology.  Starting it from
     # class hal (right after the kernel comes up) races with that topology and
