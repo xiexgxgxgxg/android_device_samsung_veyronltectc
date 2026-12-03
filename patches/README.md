@@ -7,6 +7,13 @@ project lives here as a patch and is applied to the checkout before a build
 this device until the script has run, and the patch set is part of this device
 tree's source of truth — review it here, not in the upstream projects.
 
+## bionic.patch (not applied)
+
+Leftover from an early debugging session (it disables the
+"using destroyed mutex" check in `pthread_mutex_destroy()`).  It is **not**
+referenced by `apply-patches.sh` and is not applied to the tree; keep it only
+as history, do not wire it in without a good reason.
+
 ## 0001-hal-services-run-as-root-on-3.18.patch
 
 `hardware/interfaces/{wifi,bluetooth}`: the WiFi and Bluetooth HAL services
