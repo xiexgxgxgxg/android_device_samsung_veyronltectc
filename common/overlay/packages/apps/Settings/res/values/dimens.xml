@@ -17,5 +17,7 @@
 <resources>
     <!-- Fingerprint sensor location -->
     <dimen name="fingerprint_dot_radius">6dp</dimen>
-    <item name="fingerprint_sensor_location_fraction_y" type="fraction">94.00%</item>
+    <!-- W2017 has a rear sensor: the AOSP default (30%) matches the back
+         illustration; 94% was inherited from the S7 front-sensor tree. -->
+    <item name="fingerprint_sensor_location_fraction_y" type="fraction">30.00%</item>
 </resources>
