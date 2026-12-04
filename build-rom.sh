@@ -24,6 +24,9 @@ m systemimage
 # 3. repack the image with the patched jar, then build the flashable zip
 m systemimage
 m bacon
+"$TOP/device/samsung/veyronltectc/patches/check-theme-picker.sh" \
+    "$TOP/out/host/linux-x86/bin" \
+    "$TOP/out/target/product/$PRODUCT/system/system_ext/priv-app/ThemePicker/ThemePicker.apk"
 
 echo
 echo "flashable package:"
