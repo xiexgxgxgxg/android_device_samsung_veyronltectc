@@ -513,3 +513,99 @@ index 64a51b0ae..aa1ee68cc 100644
 -    user wifi
 +    user root
      group wifi gps
+diff --git a/gatekeeper/1.0/default/Android.bp b/gatekeeper/1.0/default/Android.bp
+index 2be4f4df1..9b0a45fb2 100644
+--- a/gatekeeper/1.0/default/Android.bp
++++ b/gatekeeper/1.0/default/Android.bp
+@@ -8,6 +8,8 @@ cc_library_shared {
+
+     shared_libs: [
+         "android.hardware.gatekeeper@1.0",
++        "libcutils",
++        "libdl",
+         "libhardware",
+         "libhidlbase",
+         "libutils",
+diff --git a/gatekeeper/1.0/default/Gatekeeper.cpp b/gatekeeper/1.0/default/Gatekeeper.cpp
+index dce06e69c..e51ed721d 100644
+--- a/gatekeeper/1.0/default/Gatekeeper.cpp
++++ b/gatekeeper/1.0/default/Gatekeeper.cpp
+@@ -16,6 +16,9 @@
+ #define LOG_TAG "android.hardware.gatekeeper@1.0-service"
+
+ #include <dlfcn.h>
++#include <cutils/properties.h>
++#include <cstring>
++#include <mutex>
+
+ #include <log/log.h>
+
+@@ -27,6 +30,58 @@ namespace gatekeeper {
+ namespace V1_0 {
+ namespace implementation {
+
++namespace {
++
++struct QseeHandle;
++
++class SamsungGatekeeperSession {
++public:
++    void ensureLoaded() {
++        std::lock_guard<std::mutex> guard(mLock);
++        if (mHandle != nullptr) return;
++
++        char hardware[PROPERTY_VALUE_MAX] = {};
++        property_get("ro.hardware.gatekeeper", hardware, "");
++        if (std::strcmp(hardware, "mdfpp") != 0) return;
++        char device[PROPERTY_VALUE_MAX] = {};
++        property_get("ro.product.vendor.device", device, "");
++        if (std::strcmp(device, "veyronltectc") != 0) return;
++
++        if (mLibrary == nullptr) {
++            mLibrary = dlopen("libQSEEComAPI.so", RTLD_NOW | RTLD_LOCAL);
++            if (mLibrary == nullptr) return;
++
++            mStart = reinterpret_cast<Start>(dlsym(mLibrary, "QSEECom_start_app"));
++            mShutdown = reinterpret_cast<Shutdown>(dlsym(mLibrary, "QSEECom_shutdown_app"));
++        }
++        if (mStart == nullptr || mShutdown == nullptr) return;
++
++        // Keep a reference while this HAL is alive. The legacy blob still opens its
++        // own handle and sends all credential operations to the secure application.
++        QseeHandle* handle = nullptr;
++        if (mStart(&handle, "/firmware/image", "skeymast", 4096) == 0) {
++            mHandle = handle;
++        }
++    }
++
++    ~SamsungGatekeeperSession() {
++        if (mHandle != nullptr) mShutdown(&mHandle);
++        if (mLibrary != nullptr) dlclose(mLibrary);
++    }
++
++private:
++    using Start = int (*)(QseeHandle**, const char*, const char*, uint32_t);
++    using Shutdown = int (*)(QseeHandle**);
++
++    std::mutex mLock;
++    void* mLibrary = nullptr;
++    QseeHandle* mHandle = nullptr;
++    Start mStart = nullptr;
++    Shutdown mShutdown = nullptr;
++};
++
++}  // namespace
++
+ Gatekeeper::Gatekeeper()
+ {
+     int ret = hw_get_module_by_class(GATEKEEPER_HARDWARE_MODULE_ID, NULL, &module);
+@@ -93,6 +148,9 @@ Return<void> Gatekeeper::verify(uint32_t uid,
+     uint32_t auth_token_length = 0;
+     bool request_reenroll = false;
+
++    static SamsungGatekeeperSession session;
++    session.ensureLoaded();
++
+     int ret = device->verify(device, uid, challenge,
+             enrolledPasswordHandle.data(), enrolledPasswordHandle.size(),
+             providedPassword.data(), providedPassword.size(),
