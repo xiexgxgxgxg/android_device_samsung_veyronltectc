@@ -331,6 +331,25 @@ index e5c7cb1d489..6c551322b95 100644
          if (!BrightnessSynchronizer.floatEquals(mScreenAutoBrightness,
                  newScreenAutoBrightness)) {
              if (mLoggingEnabled) {
+diff --git a/services/core/java/com/android/server/locksettings/LockSettingsService.java b/services/core/java/com/android/server/locksettings/LockSettingsService.java
+index 659e7efe7b2..4825b24afe6 100644
+--- a/services/core/java/com/android/server/locksettings/LockSettingsService.java
++++ b/services/core/java/com/android/server/locksettings/LockSettingsService.java
+@@ -2780,10 +2780,10 @@ public class LockSettingsService extends ILockSettings.Stub {
+                     getGateKeeperService(), handle, userCredential, userId, progressCallback);
+ 
+             response = authResult.gkResponse;
+-            // credential has matched
+-            if (response.getResponseCode() == VerifyCredentialResponse.RESPONSE_OK) {
+-                // perform verifyChallenge with synthetic password which generates the real GK auth
+-                // token and response for the current user
++            // Unwrapping already verified challenge 0 with the actual user's synthetic
++            // password and returned its auth token. Ask GateKeeper again for other challenges.
++            if (response.getResponseCode() == VerifyCredentialResponse.RESPONSE_OK
++                    && challenge != 0L) {
+                 response = mSpManager.verifyChallenge(getGateKeeperService(), authResult.authToken,
+                         challenge, userId);
+                 if (response.getResponseCode() != VerifyCredentialResponse.RESPONSE_OK) {
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
 index 28724e2ebe9..f7a3a00603e 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
