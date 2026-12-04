@@ -14,6 +14,9 @@
 # limitations under the License.
 #
 
+# Verify dex during installs and leave profile-guided compilation to the idle job.
+PRODUCT_SYSTEM_DEFAULT_PROPERTIES += pm.dexopt.install=verify
+
 # Inherit from those products. Most specific first.
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
