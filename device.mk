@@ -30,6 +30,9 @@ PRODUCT_PACKAGES += \
     init.vendor.rilcommon.rc \
     fix_sale_code.sh
 
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/rootdir/etc/init.w2017.drm.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.w2017.drm.rc
+
 # IPA
 PRODUCT_PACKAGES += \
     ipacm \

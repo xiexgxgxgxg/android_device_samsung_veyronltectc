@@ -46,3 +46,6 @@ allow vendor_init sec_roothelper_data_file:dir { add_name create getattr read se
 allow vendor_init self:capability sys_rawio;
 
 dontaudit vendor_init mnt_product_file:dir getattr;
+
+# init.veyronltectc.rc creates the Widevine provisioning directory.
+allow vendor_init w2017_widevine_data_file:dir { create getattr setattr };

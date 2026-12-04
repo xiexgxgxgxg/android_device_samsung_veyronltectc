@@ -27,6 +27,7 @@
 /data/camera(/.*)?                   u:object_r:camera_data_file:s0
 /data/secroot(/.*)?                  u:object_r:sec_roothelper_data_file:s0
 /data/vendor/biometrics(/.*)?        u:object_r:biometrics_vendor_data_file:s0
+/data/vendor/wv(/.*)?                 u:object_r:w2017_widevine_data_file:s0
 /data/vendor/conn(/.*)?              u:object_r:vendor_convergence_data_file:s0
 /data/vendor/gps(/.*)?               u:object_r:vendor_gps_file:s0
 /data/vendor/log(/.*)?               u:object_r:vendor_log_file:s0

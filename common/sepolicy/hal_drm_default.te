@@ -1,0 +1,4 @@
+# The legacy plugin stores provisioning files under /data/vendor/wv.
+allow hal_drm_default vendor_data_file:dir search;
+allow hal_drm_default w2017_widevine_data_file:dir create_dir_perms;
+allow hal_drm_default w2017_widevine_data_file:file create_file_perms;

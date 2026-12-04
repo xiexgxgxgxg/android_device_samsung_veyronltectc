@@ -74,7 +74,8 @@ TARGET_COMPILE_WITH_MSM_KERNEL := true
 TARGET_KERNEL_ADDITIONAL_FLAGS := \
     HOSTCFLAGS="-fcommon -fuse-ld=lld" \
     HOSTLDFLAGS="-L/usr/lib/x86_64-linux-gnu -L/usr/lib64 -fuse-ld=lld" \
-    CONFIG_NO_ERROR_ON_MISMATCH=y
+    CONFIG_NO_ERROR_ON_MISMATCH=y \
+    LOCALVERSION=
 
 # Platform
 TARGET_BOARD_PLATFORM := msm8996
@@ -130,7 +131,8 @@ VSYNC_EVENT_PHASE_OFFSET_NS := 2000000
 SF_VSYNC_EVENT_PHASE_OFFSET_NS := 6000000
 
 # DRM
-TARGET_ENABLE_MEDIADRM_64 := true
+# The Samsung Widevine engine supplied by this device is 32-bit.
+TARGET_ENABLE_MEDIADRM_64 := false
 
 # Encryption
 TARGET_HW_DISK_ENCRYPTION := true

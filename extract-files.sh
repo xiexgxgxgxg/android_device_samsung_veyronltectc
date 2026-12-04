@@ -15,6 +15,15 @@ if [ ! -f "${HELPER}" ]; then
 fi
 source "${HELPER}"
 
+function blob_fixup() {
+    case "$1" in
+        vendor/lib/mediadrm/libwvdrmengine.so)
+            python3 "${MY_DIR}/tools/fixup-widevine.py" engine "$2" ;;
+        vendor/lib/libprotobuf-wv2017.so)
+            python3 "${MY_DIR}/tools/fixup-widevine.py" protobuf "$2" ;;
+    esac
+}
+
 CLEAN_VENDOR=true
 SECTION=
 SRC=

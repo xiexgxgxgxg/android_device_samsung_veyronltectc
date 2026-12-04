@@ -124,6 +124,9 @@ on boot
 #    group system
 #
 on post-fs-data
+    # Private storage for the original 32-bit Widevine plugin.
+    mkdir /data/vendor/wv 0770 media mediadrm
+
 # Socket directory for the vendor camera daemon (6.0.1 mm-camera2 stack).
 # The daemon itself is declared in init.qcom.rc (class hal, started by init);
 # it must not run at post-fs-data, where the msm camera nodes are still
