@@ -38,3 +38,15 @@ index 925cbb909e..2831ad49b0 100644
 +    </Preference>
 +
  </PreferenceScreen>
+diff --git a/src/com/android/settings/wifi/WifiSettings2.java b/src/com/android/settings/wifi/WifiSettings2.java
+index 1be364c979..c1bf6913af 100644
+--- a/src/com/android/settings/wifi/WifiSettings2.java
++++ b/src/com/android/settings/wifi/WifiSettings2.java
+@@ -700,4 +700,7 @@ public class WifiSettings2 extends RestrictedSettingsFragment
+     @Override
+     public void onWifiEntriesChanged() {
++        if (isFinishingOrDestroyed() || getView() == null) {
++            return;
++        }
+         updateWifiEntryPreferencesDelayed();
+         changeNextButtonState(mWifiPickerTracker.getConnectedWifiEntry() != null);
