@@ -179,35 +179,6 @@ index def59de56..6125af0fc 100644
      group bluetooth
      task_profiles HighPerformance
  
-diff --git a/camera/common/1.0/default/CameraModule.cpp b/camera/common/1.0/default/CameraModule.cpp
-index 33125bfac..16fb85cc6 100644
---- a/camera/common/1.0/default/CameraModule.cpp
-+++ b/camera/common/1.0/default/CameraModule.cpp
-@@ -305,23 +305,7 @@ int CameraModule::getCameraInfo(int cameraId, struct camera_info *info) {
-             return ret;
-         }
-         CameraMetadata m;
--        if (rawInfo.static_camera_characteristics == nullptr) {
--            /*
--             * The 6.0.1 Samsung camera HAL reports an API3 device but leaves
--             * static_camera_characteristics NULL when its capability query
--             * only partially succeeded.  Android's provider dereferenced the
--             * NULL in CameraMetadata::append() and took cameraserver down
--             * during boot enumeration.  Keep the camera out instead of
--             * killing the camera service.
--             */
--            ALOGE("%s: camera %d reports API %d without static metadata",
--                    __FUNCTION__, cameraId, rawInfo.device_version);
--            /* Do not publish a camera without characteristics: the camera
--             * service dereferences the metadata right after this call. */
--            return -EINVAL;
--        } else {
--            m.append(rawInfo.static_camera_characteristics);
--        }
-+        m.append(rawInfo.static_camera_characteristics);
-         deriveCameraCharacteristicsKeys(rawInfo.device_version, m);
-         cameraInfo = rawInfo;
-         cameraInfo.static_camera_characteristics = m.release();
 diff --git a/camera/device/3.2/default/CameraDeviceSession.cpp b/camera/device/3.2/default/CameraDeviceSession.cpp
 index 99cdccbcd..25fab5156 100644
 --- a/camera/device/3.2/default/CameraDeviceSession.cpp
@@ -395,7 +366,7 @@ index 96891f091..dc915d399 100644
  
  void convertFromHidl(const Stream &src, Camera3Stream* dst);
 diff --git a/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp b/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp
-index 9ddefa83f..93281e11f 100644
+index 4cff1b79a..93281e11f 100644
 --- a/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp
 +++ b/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp
 @@ -27,6 +27,7 @@
@@ -461,7 +432,7 @@ index 9ddefa83f..93281e11f 100644
      camera_module_t *rawModule;
      int err = hw_get_module(CAMERA_HARDWARE_MODULE_ID,
              (const hw_module_t **)&rawModule);
-@@ -313,17 +345,42 @@ bool LegacyCameraProviderImpl_2_4::initialize() {
+@@ -313,9 +345,32 @@ bool LegacyCameraProviderImpl_2_4::initialize() {
      }
  
      mNumberOfLegacyCameras = mModule->getNumberOfCameras();
@@ -493,22 +464,8 @@ index 9ddefa83f..93281e11f 100644
 +            usleep(300 * 1000);
 +        }
          if (rc != NO_ERROR) {
--            ALOGE("%s: Camera info query failed for camera %d, skipping", __func__, i);
--            continue;
-+            ALOGE("%s: Camera info query failed!", __func__);
-+            mModule.clear();
-+            return true;
-         }
- 
-         if (checkCameraVersion(i, info) != OK) {
--            ALOGE("%s: Camera version check failed for camera %d, skipping", __func__, i);
--            continue;
-+            ALOGE("%s: Camera version check failed!", __func__);
-+            mModule.clear();
-+            return true;
-         }
- 
-         char cameraId[kMaxCameraIdLen];
+             ALOGE("%s: Camera info query failed!", __func__);
+             mModule.clear();
 diff --git a/camera/provider/2.4/default/android.hardware.camera.provider@2.4-service.rc b/camera/provider/2.4/default/android.hardware.camera.provider@2.4-service.rc
 index f7ac9f83e..4dfcd2a81 100644
 --- a/camera/provider/2.4/default/android.hardware.camera.provider@2.4-service.rc
