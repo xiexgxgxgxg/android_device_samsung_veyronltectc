@@ -50,3 +50,28 @@ index 1be364c979..c1bf6913af 100644
 +        }
          updateWifiEntryPreferencesDelayed();
          changeNextButtonState(mWifiPickerTracker.getConnectedWifiEntry() != null);
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 542305ce0e..9fca19ba91 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -2314,10 +2314,4 @@
+         </activity>
+
+-        <activity android:name=".CryptKeeper$FadeToBlack"
+-            android:immersive="true"
+-            android:launchMode="singleTop"
+-            android:theme="@style/CryptKeeperBlankTheme"
+-        />
+-
+         <activity android:name=".CryptKeeperConfirm$Blank"
+             android:immersive="true"
+diff --git a/src/com/android/settings/Settings.java b/src/com/android/settings/Settings.java
+index 2f23c84928..69da1c9f23 100644
+--- a/src/com/android/settings/Settings.java
++++ b/src/com/android/settings/Settings.java
+@@ -222,4 +222,5 @@ public class Settings extends SettingsActivity {
+     public static class PowerMenuSettingsActivity extends SettingsActivity {}
+     public static class QuickControlsSettingsActivity extends SettingsActivity {}
++    public static class DeviceControlsSettingsActivity extends SettingsActivity {}
+     /**
+      * Activity for BugReportHandlerPicker.

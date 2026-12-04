@@ -170,3 +170,23 @@ index 0000000..84d7254
 +        canvas.restoreToCount(saveCount);
 +    }
 +}
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 0d616b8..75a4941 100755
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -107,15 +107,2 @@
+
+-    <service
+-        android:name="com.android.wallpaper.module.NoBackupImageWallpaper"
+-        android:enabled="@bool/enable_no_backup_image_wallpaper"
+-        android:label="@string/no_backup_image_wallpaper_label"
+-        android:permission="android.permission.BIND_WALLPAPER"
+-        android:process=":live_wallpaper">
+-      <intent-filter>
+-        <action android:name="android.service.wallpaper.WallpaperService" />
+-      </intent-filter>
+-      <meta-data
+-          android:name="android.service.wallpaper"
+-          android:resource="@xml/no_backup_image_wallpaper" />
+-    </service>
+   </application>
