@@ -68,6 +68,8 @@ ro.qcom.hdr.config=/system/vendor/etc/hdr_tm_config.xml
 
 # Graphics
 debug.egl.hw=1
+# Use preserved EGL buffers on the legacy Adreno driver to keep UI regions intact.
+debug.hwui.use_buffer_age=false
 debug.sf.hw=1
 debug.sf.latch_unsignaled=1
 persist.demo.hdmirotationlock=false
