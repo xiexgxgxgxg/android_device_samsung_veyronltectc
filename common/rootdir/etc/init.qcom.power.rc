@@ -155,7 +155,7 @@ on enable-low-power
 
     # Input boost config
     write /sys/module/cpu_boost/parameters/input_boost_freq "0:1324800 2:1324800"
-    write /sys/module/cpu_boost/parameters/input_boost_ms 40
+    write /sys/module/cpu_boost/parameters/input_boost_ms 60
 
     # Enable bus-dcvs
     write /sys/class/devfreq/soc:qcom,cpubw/governor "bw_hwmon"
@@ -195,8 +195,8 @@ on property:sys.boot_completed=1
     # Set I/O squeduler
     setprop sys.io.scheduler "bfq"
 
-    # Set idle GPU to 133 Mhz
-    write /sys/class/kgsl/kgsl-3d0/default_pwrlevel 6
+    # Start Adreno at 560 MHz on wake; keep the governor and thermal limits active.
+    write /sys/class/kgsl/kgsl-3d0/default_pwrlevel 1
 
     # Update cpusets now that boot is complete and we want better load balancing
     write /dev/cpuset/top-app/cpus 0-3
