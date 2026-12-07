@@ -1,0 +1,7 @@
+cc_binary {
+    name: "w2017-keypad-backlight",
+    vendor: true,
+    srcs: ["backlight.cpp"],
+    init_rc: ["w2017-keypad-backlight.rc"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}

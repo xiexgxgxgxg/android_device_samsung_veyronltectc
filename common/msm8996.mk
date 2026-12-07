@@ -387,8 +387,7 @@ PRODUCT_PACKAGES += \
     ueventd.qcom.rc \
     wifi_sec.rc \
     wifiloader \
-    keypad_bl.sh \
-    keypad_bl.rc \
+    w2017-keypad-backlight \
     camera_stack_reset.sh
 
 # Recovery

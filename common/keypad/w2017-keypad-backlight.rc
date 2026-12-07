@@ -1,0 +1,4 @@
+service keypad_bl /vendor/bin/w2017-keypad-backlight
+    class late_start
+    user root
+    group input

@@ -1,0 +1,11 @@
+type w2017_keypad, domain;
+type w2017_keypad_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(w2017_keypad)
+
+allow w2017_keypad input_device:dir search;
+allow w2017_keypad input_device:chr_file { getattr open read ioctl };
+allowxperm w2017_keypad input_device:chr_file ioctl { 0x4506 0x451b };
+allow w2017_keypad sysfs_graphics:dir search;
+allow w2017_keypad sysfs_graphics:file { getattr open read };
+allow w2017_keypad sysfs_sec_keypad:dir search;
+allow w2017_keypad sysfs_sec_keypad:file { getattr open write };
