@@ -692,3 +692,9 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/prebuilt/media/audio/ringtones/material/ogg/Triton_48k.wav:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Triton_48k.wav \
     $(LOCAL_PATH)/prebuilt/media/audio/ringtones/material/ogg/Umbriel.wav:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Umbriel.wav \
     $(LOCAL_PATH)/prebuilt/media/audio/ringtones/material/ogg/Umbriel_48k.wav:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ringtones/Umbriel_48k.wav
+
+# The Play Store GMS in /data declares signature|privileged permissions that the
+# system server validates at boot; keep the matching whitelist in the system
+# image so a fresh ROM install still boots.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/permissions/privapp-permissions-gms.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/privapp-permissions-gms.xml

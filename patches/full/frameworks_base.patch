@@ -1,3 +1,25 @@
+diff --git a/Android.bp b/Android.bp
+index ad0e6ca2c3d..ff94bd4298f 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -592,6 +592,8 @@ java_library {
+ gensrcs {
+     name: "framework-javastream-protos",
+     depfile: true,
++    // Keep Soong commands below the host limit with long OUT_DIR paths.
++    shard_size: 40,
+ 
+     tools: [
+         "aprotoc",
+@@ -620,6 +622,8 @@ gensrcs {
+ gensrcs {
+     name: "framework-cppstream-protos",
+     depfile: true,
++    // Keep Soong commands below the host limit with long OUT_DIR paths.
++    shard_size: 40,
+ 
+     tools: [
+         "aprotoc",
 diff --git a/core/java/android/view/SurfaceView.java b/core/java/android/view/SurfaceView.java
 index f937bc9e84a..772b7832e38 100644
 --- a/core/java/android/view/SurfaceView.java
@@ -220,6 +242,245 @@ index 3d161aabbf9..510c041e28d 100644
  
  PRODUCT_COPY_FILES += $(foreach fn,$(EFFECT_FILES),\
  	$(LOCAL_PATH)/effects/ogg/$(fn).ogg:$(TARGET_COPY_OUT_PRODUCT)/media/audio/ui/$(fn).ogg)
+diff --git a/packages/SoundPicker/src/com/android/soundpicker/RingtonePickerActivity.java b/packages/SoundPicker/src/com/android/soundpicker/RingtonePickerActivity.java
+index a87ba6e5371..d2f168eb5e3 100644
+--- a/packages/SoundPicker/src/com/android/soundpicker/RingtonePickerActivity.java
++++ b/packages/SoundPicker/src/com/android/soundpicker/RingtonePickerActivity.java
+@@ -24,23 +24,18 @@ import android.content.res.Resources;
+ import android.content.res.Resources.NotFoundException;
+ import android.database.Cursor;
+ import android.database.CursorWrapper;
+-import android.database.MatrixCursor;
+ import android.media.AudioAttributes;
+-import android.media.MediaPlayer;
+ import android.media.Ringtone;
+ import android.media.RingtoneManager;
+ import android.net.Uri;
+ import android.os.AsyncTask;
+ import android.os.Bundle;
+ import android.os.Environment;
+-import android.os.ParcelFileDescriptor;
+ import android.os.Handler;
+ import android.os.UserHandle;
+ import android.os.UserManager;
+-import android.provider.BaseColumns;
+ import android.provider.MediaStore;
+ import android.provider.Settings;
+-import android.system.Os;
+ import android.util.Log;
+ import android.util.TypedValue;
+ import android.view.LayoutInflater;
+@@ -56,7 +51,6 @@ import android.widget.Toast;
+ import com.android.internal.app.AlertActivity;
+ import com.android.internal.app.AlertController;
+ 
+-import java.io.File;
+ import java.io.IOException;
+ import java.util.regex.Pattern;
+ 
+@@ -91,10 +85,6 @@ public final class RingtonePickerActivity extends AlertActivity implements
+     private Handler mHandler;
+     private BadgedRingtoneAdapter mAdapter;
+ 
+-    /** True once the real RingtoneManager cursor has been loaded off the UI thread. */
+-    private boolean mCursorLoaded;
+-    private ListView mListView;
+-
+     /** The position in the list of the 'Silent' item. */
+     private int mSilentPos = POS_UNKNOWN;
+ 
+@@ -138,14 +128,6 @@ public final class RingtonePickerActivity extends AlertActivity implements
+      */
+     private Ringtone mCurrentRingtone;
+ 
+-    /**
+-     * MediaPlayer used for the file based preview.  MediaPlayer.setDataSource()
+-     * on a content:// URI fails with status=0x80000000 for the PCM .wav
+-     * ringtones on this device, which made Ringtone fall back to the system
+-     * RingtonePlayer (about two seconds of silence before the preview).
+-     */
+-    private MediaPlayer mPreviewPlayer;
+-
+     /**
+      * Stable ID for the ringtone that is currently checked (may be -1 if no ringtone is checked).
+      */
+@@ -203,7 +185,7 @@ public final class RingtonePickerActivity extends AlertActivity implements
+ 
+         // Get the types of ringtones to show
+         mType = intent.getIntExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, -1);
+-        initRingtoneManagerAsync();
++        initRingtoneManager();
+ 
+         /*
+          * Get whether to show the 'Default' item, and the URI to play when the
+@@ -359,7 +341,6 @@ public final class RingtonePickerActivity extends AlertActivity implements
+     }
+ 
+     public void onPrepareListView(ListView listView) {
+-        mListView = listView;
+         // Reset the static item count, as this method can be called multiple times
+         mStaticItemCount = 0;
+ 
+@@ -380,7 +361,7 @@ public final class RingtonePickerActivity extends AlertActivity implements
+             }
+         }
+ 
+-        if (mCursorLoaded && getCheckedItem() == POS_UNKNOWN) {
++        if (getCheckedItem() == POS_UNKNOWN) {
+             setCheckedItem(getListPosition(mRingtoneManager.getRingtonePosition(mExistingUri)));
+         }
+ 
+@@ -479,52 +460,6 @@ public final class RingtonePickerActivity extends AlertActivity implements
+             mRingtoneManager.setType(mType);
+         }
+         mCursor = new LocalizedCursor(mRingtoneManager.getCursor(), getResources(), COLUMN_LABEL);
+-        mCursorLoaded = true;
+-    }
+-
+-    /**
+-     * Load the RingtoneManager cursor off the UI thread.  onCreate() uses a placeholder
+-     * cursor so the dialog can be shown immediately; the real list is swapped in when
+-     * MediaProvider/MediaStore has answered.  This was the 2.3s cold-start delay.
+-     */
+-    private void initRingtoneManagerAsync() {
+-        mRingtoneManager = new RingtoneManager(mTargetContext, /* includeParentRingtones */ true);
+-        if (mType != -1) {
+-            mRingtoneManager.setType(mType);
+-        }
+-        mCursor = new LocalizedCursor(new MatrixCursor(new String[] {
+-                BaseColumns._ID, COLUMN_LABEL }),
+-                getResources(), COLUMN_LABEL);
+-
+-        new Thread(() -> {
+-            Cursor cursor = mRingtoneManager.getCursor();
+-            Cursor localized = cursor == null ? null
+-                    : new LocalizedCursor(cursor, getResources(), COLUMN_LABEL);
+-            runOnUiThread(() -> {
+-                if (isFinishing() || isDestroyed()) {
+-                    if (localized != null) {
+-                        localized.close();
+-                    }
+-                    return;
+-                }
+-                Cursor old = mCursor;
+-                mCursor = localized;
+-                mCursorLoaded = true;
+-                if (mAdapter != null && localized != null) {
+-                    mAdapter.changeCursor(localized);
+-                }
+-                if (old != null && old != localized) {
+-                    old.close();
+-                }
+-                if (getCheckedItem() == POS_UNKNOWN) {
+-                    setCheckedItem(getListPosition(
+-                            mRingtoneManager.getRingtonePosition(mExistingUri)));
+-                }
+-                if (mListView != null && getCheckedItem() != POS_UNKNOWN) {
+-                    mListView.setItemChecked(getCheckedItem(), true);
+-                }
+-            });
+-        }, "RingtoneCursor").start();
+     }
+ 
+     private Ringtone getRingtone(int ringtoneManagerPosition) {
+@@ -620,18 +555,7 @@ public final class RingtonePickerActivity extends AlertActivity implements
+                                 .setFlags(mAttributesFlags)
+                                 .build());
+             }
+-            // Prefer a direct file preview: the content:// path is what fails
+-            // with status=0x80000000 for .wav ringtones and then delegates to
+-            // the remote player.
+-            final String path = resolveLocalPath(ringtone.getUri());
+-            if (path != null && new File(path).canRead()) {
+-                playPreviewFromFile(path, ringtone.getAudioAttributes());
+-            } else {
+-                // Ringtone.play() does a synchronous MediaPlayer.create()/prepare() on the
+-                // .ogg, which takes ~2s on this device and used to freeze the UI thread.
+-                final Ringtone preview = ringtone;
+-                new Thread(preview::play, "RingtonePreview").start();
+-            }
++            ringtone.play();
+         }
+     }
+ 
+@@ -679,77 +603,7 @@ public final class RingtonePickerActivity extends AlertActivity implements
+         }
+     }
+ 
+-    /**
+-     * Resolves a ringtone URI to a readable file path, so the preview can use
+-     * MediaPlayer.setDataSource(String) instead of the content provider path.
+-     */
+-    private String resolveLocalPath(Uri uri) {
+-        if (uri == null) {
+-            return null;
+-        }
+-        if ("file".equals(uri.getScheme())) {
+-            return uri.getPath();
+-        }
+-        // MediaStore.MediaColumns.DATA is not returned to apps on Android 11
+-        // (scoped storage), so resolve the real path through the file
+-        // descriptor that the media provider hands out instead.
+-        ParcelFileDescriptor pfd = null;
+-        try {
+-            pfd = getContentResolver().openFileDescriptor(uri, "r");
+-            if (pfd != null) {
+-                String link = Os.readlink("/proc/self/fd/" + pfd.getFd());
+-                if (link != null && link.startsWith("/") && new File(link).canRead()) {
+-                    return link;
+-                }
+-            }
+-        } catch (Exception e) {
+-            Log.w(TAG, "cannot resolve path for " + uri, e);
+-        } finally {
+-            if (pfd != null) {
+-                try {
+-                    pfd.close();
+-                } catch (IOException ignored) {
+-                }
+-            }
+-        }
+-        return null;
+-    }
+-
+-    private void playPreviewFromFile(String path, AudioAttributes attributes) {
+-        try {
+-            MediaPlayer mp = new MediaPlayer();
+-            mp.setAudioAttributes(attributes);
+-            mp.setDataSource(path);
+-            mp.setLooping(true);
+-            mp.prepare();
+-            mp.start();
+-            synchronized (this) {
+-                mPreviewPlayer = mp;
+-            }
+-        } catch (Exception e) {
+-            Log.w(TAG, "file preview failed for " + path, e);
+-        }
+-    }
+-
+-    private void stopPreviewPlayer() {
+-        MediaPlayer mp;
+-        synchronized (this) {
+-            mp = mPreviewPlayer;
+-            mPreviewPlayer = null;
+-        }
+-        if (mp != null) {
+-            try {
+-                if (mp.isPlaying()) {
+-                    mp.stop();
+-                }
+-            } catch (IllegalStateException ignored) {
+-            }
+-            mp.release();
+-        }
+-    }
+-
+     private void stopAnyPlayingRingtone() {
+-        stopPreviewPlayer();
+         if (sPlayingRingtone != null && sPlayingRingtone.isPlaying()) {
+             sPlayingRingtone.stop();
+         }
 diff --git a/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java b/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java
 index 98ec7867556..cbc936dd650 100644
 --- a/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java
@@ -331,6 +592,80 @@ index e5c7cb1d489..6c551322b95 100644
          if (!BrightnessSynchronizer.floatEquals(mScreenAutoBrightness,
                  newScreenAutoBrightness)) {
              if (mLoggingEnabled) {
+diff --git a/services/core/java/com/android/server/display/DisplayPowerController.java b/services/core/java/com/android/server/display/DisplayPowerController.java
+index 267a6138efd..f77f0e302aa 100644
+--- a/services/core/java/com/android/server/display/DisplayPowerController.java
++++ b/services/core/java/com/android/server/display/DisplayPowerController.java
+@@ -520,18 +520,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
+             Sensor lightSensor = findDisplayLightSensor(lightSensorType);
+ 
+             mBrightnessMapper = BrightnessMappingStrategy.create(resources);
+-            /*
+-             * Do not create the automatic brightness controller without a
+-             * light sensor.  The W2017 sensors HAL currently enumerates no
+-             * sensors, and a controller with a null sensor stays in the
+-             * "sensor enabled but no lux" state forever: it keeps overriding
+-             * the user's slider value (or pinning it to the minimum) and
+-             * makes updatePowerState() needlessly expensive.  When the
+-             * sensor is available again this branch creates the controller
+-             * normally, so auto-brightness comes back without further
+-             * changes.
+-             */
+-            if (mBrightnessMapper != null && lightSensor != null) {
++            if (mBrightnessMapper != null) {
+                 mAutomaticBrightnessController = new AutomaticBrightnessController(this,
+                         handler.getLooper(), sensorManager, lightSensor, mBrightnessMapper,
+                         lightSensorWarmUpTimeConfig, mScreenBrightnessRangeMinimum,
+@@ -540,9 +529,6 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
+                         autoBrightnessResetAmbientLuxAfterWarmUp, ambientBrightnessThresholds,
+                         screenBrightnessThresholds, context, displayDeviceConfig);
+             } else {
+-                if (lightSensor == null) {
+-                    Slog.w(TAG, "No display light sensor; software auto-brightness disabled");
+-                }
+                 mUseSoftwareAutoBrightnessConfig = false;
+             }
+         }
+@@ -1125,12 +1111,8 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
+ 
+             final boolean wasOrWillBeInVr =
+                     (state == Display.STATE_VR || oldState == Display.STATE_VR);
+-            // W2017: every brightness change is a synchronous DSI transfer
+-            // (mdss_samsung_brightness_dcs), and the AOSP ramp animates from 0
+-            // to the target on every screen on: that is what makes the panel
+-            // flash at the lowest level and delays the wake.  Jump straight to
+-            // the target brightness when the screen turns on.
+-            final boolean initialRampSkip = state == Display.STATE_ON;
++            final boolean initialRampSkip =
++                    state == Display.STATE_ON && mSkipRampState != RAMP_STATE_SKIP_NONE;
+             // While dozing, sometimes the brightness is split into buckets. Rather than animating
+             // through the buckets, which is unlikely to be smooth in the first place, just jump
+             // right to the suggested brightness.
+diff --git a/services/core/java/com/android/server/lights/LightsService.java b/services/core/java/com/android/server/lights/LightsService.java
+index 102c1645b69..f712e8de353 100644
+--- a/services/core/java/com/android/server/lights/LightsService.java
++++ b/services/core/java/com/android/server/lights/LightsService.java
+@@ -495,12 +495,6 @@ public class LightsService extends SystemService {
+         mH = new Handler(looper);
+         mVintfLights = service.get() != null ? service : null;
+ 
+-        if (mVintfLights == null) {
+-            // The first HIDL lookup can take ~1s on this device; do it now
+-            // instead of during the user's first brightness change.
+-            init_native();
+-        }
+-
+         populateAvailableLights(context);
+         mManagerService = new LightsManagerBinderService();
+     }
+@@ -598,7 +592,4 @@ public class LightsService extends SystemService {
+ 
+     static native void setLight_native(int light, int color, int mode,
+             int onMS, int offMS, int brightnessMode, int brightnessLevel);
+-
+-    /* Pre-warm the HIDL light HAL proxy; see the JNI implementation. */
+-    static native void init_native();
+ }
 diff --git a/services/core/java/com/android/server/locksettings/LockSettingsService.java b/services/core/java/com/android/server/locksettings/LockSettingsService.java
 index 659e7efe7b2..4825b24afe6 100644
 --- a/services/core/java/com/android/server/locksettings/LockSettingsService.java
@@ -351,7 +686,7 @@ index 659e7efe7b2..4825b24afe6 100644
                          challenge, userId);
                  if (response.getResponseCode() != VerifyCredentialResponse.RESPONSE_OK) {
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index 28724e2ebe9..f7a3a00603e 100644
+index 61a338fdfa8..e4919a4ffbf 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
 @@ -155,6 +155,9 @@ import android.os.SystemProperties;
@@ -402,7 +737,7 @@ index 28724e2ebe9..f7a3a00603e 100644
      // FIXME This state is shared between the input reader and handler thread.
      // Technically it's broken and buggy but it has been like this for many years
      // and we have not yet seen any problems.  Someday we'll rewrite this logic
-@@ -2277,6 +2304,177 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -2277,6 +2304,195 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          filter = new IntentFilter();
          filter.addAction(ACTION_TORCH_OFF);
          context.registerReceiver(torchReceiver, filter);
@@ -415,6 +750,7 @@ index 28724e2ebe9..f7a3a00603e 100644
 +            public void onReceive(Context context, Intent intent) {
 +                if (ACTION_PAUSE_WATCH.equals(intent.getAction())
 +                        && mDefaultDisplayPolicy.getLidState() != LID_OPEN) {
++                    lockNow(null);
 +                    goToSleep(SystemClock.uptimeMillis(),
 +                            PowerManager.GO_TO_SLEEP_REASON_LID_SWITCH,
 +                            PowerManager.GO_TO_SLEEP_FLAG_NO_DOZE);
@@ -499,10 +835,40 @@ index 28724e2ebe9..f7a3a00603e 100644
 +        }
 +    }
 +
-+    /** Lid closed: wake the panel, lock and let the watch app draw the clock. */
-+    private void handlePremiumWatchLidClosed() {
++    private boolean isRestrictedPremiumWatchActivity() {
++        try {
++            final ActivityManager am = mContext.getSystemService(ActivityManager.class);
++            if (am == null) {
++                return false;
++            }
++            final List<ActivityManager.RunningTaskInfo> tasks = am.getRunningTasks(1);
++            if (tasks == null || tasks.isEmpty() || tasks.get(0).topActivity == null) {
++                return false;
++            }
++            final String packageName = tasks.get(0).topActivity.getPackageName();
++            return packageName.equals("org.lineageos.snap")
++                    || packageName.equals("com.android.camera")
++                    || packageName.equals("com.android.camera2")
++                    || packageName.equals("org.codeaurora.snapcam")
++                    || packageName.equals("com.sec.android.app.camera")
++                    || packageName.equals("com.google.android.GoogleCamera")
++                    || packageName.equals("com.android.dialer")
++                    || packageName.equals("com.android.phone")
++                    || packageName.equals("com.android.incallui");
++        } catch (Throwable t) {
++            Slog.w(TAG, "unable to resolve the foreground activity", t);
++            return false;
++        }
++    }
++
++    private boolean shouldShowPremiumWatch() {
++        return isPremiumWatchAllowed() && !isRestrictedPremiumWatchActivity();
++    }
++
++    /** Lid closed: wake the panel and let the watch finish before locking. */
++    private boolean handlePremiumWatchLidClosed() {
 +        if (!isFolderTypeDevice()) {
-+            return;
++            return false;
 +        }
 +        // The lid is closed again: the sticky "lid open" state is no longer
 +        // valid, otherwise the watch activity would see it on registration and
@@ -513,28 +879,15 @@ index 28724e2ebe9..f7a3a00603e 100644
 +        } catch (Throwable t) {
 +            Slog.w(TAG, "unable to clear flipfolder.OPEN", t);
 +        }
-+        // Only show the watch when the user is looking at the launcher or the
-+        // lock screen.  Anywhere else (camera, an app, settings, a dialog, ...)
-+        // the lid close must change nothing: no clock, no lock and no sleep --
-+        // the current screen simply keeps running on the outer panel.
-+        final boolean showWatch = isPremiumWatchAllowed()
-+                && (isKeyguardShowingAndNotOccluded() || isHomeActivityOnTop());
++        final boolean showWatch = shouldShowPremiumWatch();
 +        if (showWatch) {
-+            // Wake first and let the watch activity draw, then lock.  Locking
-+            // before the activity window is up makes the keyguard flash on the
-+            // panel for the duration of the cold start.
 +            wakeUp(SystemClock.uptimeMillis(), mAllowTheaterModeWakeFromLidSwitch,
 +                    PowerManager.WAKE_REASON_LID, "android.policy:PREMIUM_WATCH");
 +            mContext.sendBroadcastAsUser(new Intent(ACTION_START_WATCH), UserHandle.CURRENT);
-+            mHandler.postDelayed(new Runnable() {
-+                @Override
-+                public void run() {
-+                    lockNow(null);
-+                }
-+            }, 700L);
-+            return;
++            return true;
 +        }
-+        Slog.i(TAG, "premium watch skipped: foreground is not home/keyguard");
++        Slog.i(TAG, "premium watch skipped: foreground is restricted or disabled");
++        return false;
 +    }
 +
 +    /** True when the default launcher activity is the top activity. */
@@ -580,7 +933,7 @@ index 28724e2ebe9..f7a3a00603e 100644
      }
  
      private void updateKeyAssignments() {
-@@ -4078,14 +4276,29 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -4078,14 +4294,27 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          }
  
          mDefaultDisplayPolicy.setLidState(newLidState);
@@ -604,16 +957,14 @@ index 28724e2ebe9..f7a3a00603e 100644
 +            // than the launcher/keyguard ended up on the lock screen.  Only
 +            // apply the lid behavior when the watch is actually going to show;
 +            // for other apps the lid close must keep the current screen alive.
-+            final boolean premiumWatch = isPremiumWatchAllowed()
-+                    && (isKeyguardShowingAndNotOccluded() || isHomeActivityOnTop());
-+            if (premiumWatch) {
++            final boolean premiumWatch = handlePremiumWatchLidClosed();
++            if (!premiumWatch) {
 +                applyLidSwitchState();
 +            }
-+            handlePremiumWatchLidClosed();
          }
      }
  
-@@ -4178,6 +4391,18 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -4178,6 +4407,18 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          final int displayId = event.getDisplayId();
          final boolean isInjected = (policyFlags & WindowManagerPolicy.FLAG_INJECTED) != 0;
  
@@ -621,7 +972,7 @@ index 28724e2ebe9..f7a3a00603e 100644
 +        // off shows the clock instead of changing the volume.
 +        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
 +                && mDefaultDisplayPolicy.getLidState() != LID_OPEN
-+                && !interactive && isPremiumWatchAllowed()) {
++                && !interactive && shouldShowPremiumWatch()) {
 +            if (down) {
 +                mContext.sendBroadcastAsUser(new Intent(ACTION_START_WATCH),
 +                        UserHandle.CURRENT);
@@ -632,7 +983,47 @@ index 28724e2ebe9..f7a3a00603e 100644
          // If screen is off then we treat the case where the keyguard is open but hidden
          // the same as if it were open and in front.
          // This will prevent any keys other than the power button from waking the screen
-@@ -5584,6 +5809,17 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -4487,15 +4728,6 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             case KeyEvent.KEYCODE_ENDCALL: {
+                 result &= ~ACTION_PASS_TO_USER;
+                 if (down) {
+-                    // W2017: the hangup key doubles as a power key.  When the
+-                    // screen is off, wake it instead of ending a call (there
+-                    // cannot be an ongoing call the user can see).
+-                    if (!interactive) {
+-                        wakeUpFromPowerKey(event.getEventTime());
+-                        isWakeKey = true;
+-                        mEndCallKeyHandled = true;
+-                        break;
+-                    }
+                     TelecomManager telecomManager = getTelecommService();
+                     boolean hungUp = false;
+                     if (telecomManager != null) {
+@@ -4512,11 +4744,18 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+                     if (!mEndCallKeyHandled) {
+                         mHandler.removeCallbacks(mEndCallLongPress);
+                         if (!canceled) {
+-                            // W2017: when there is no call to end the hangup key
+-                            // behaves like the power key and blanks the screen.
+-                            goToSleep(event.getEventTime(),
+-                                    PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON, 0);
+-                            isWakeKey = false;
++                            if ((mEndcallBehavior
++                                    & Settings.System.END_BUTTON_BEHAVIOR_HOME) != 0) {
++                                if (goHome()) {
++                                    break;
++                                }
++                            }
++                            if ((mEndcallBehavior
++                                    & Settings.System.END_BUTTON_BEHAVIOR_SLEEP) != 0) {
++                                goToSleep(event.getEventTime(),
++                                        PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON, 0);
++                                isWakeKey = false;
++                            }
+                         }
+                     }
+                 }
+@@ -5586,6 +5825,17 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          // LineageHardwareService to be up and running
          mSettingsObserver.observe();
  
@@ -650,3 +1041,135 @@ index 28724e2ebe9..f7a3a00603e 100644
          readCameraLensCoverState();
          updateUiMode();
          mDefaultDisplayRotation.updateOrientationListener();
+diff --git a/services/core/java/com/android/server/power/PowerManagerService.java b/services/core/java/com/android/server/power/PowerManagerService.java
+index 0b3b91b4af5..b03a6c8752f 100644
+--- a/services/core/java/com/android/server/power/PowerManagerService.java
++++ b/services/core/java/com/android/server/power/PowerManagerService.java
+@@ -1768,7 +1768,12 @@ public final class PowerManagerService extends SystemService
+                 }
+             } else {
+                 if (eventTime > mLastUserActivityTime) {
+-                    mButtonPressed = event == PowerManager.USER_ACTIVITY_EVENT_BUTTON;
++                    // A touch after a display wake is also a fresh user
++                    // interaction.  Treat it like a key press so the W2017
++                    // capacitive navigation lights are restored immediately
++                    // after switching panels.
++                    mButtonPressed = event == PowerManager.USER_ACTIVITY_EVENT_BUTTON
++                            || event == PowerManager.USER_ACTIVITY_EVENT_TOUCH;
+                     if (eventTime == mLastWakeTime ||
+                             (mButtonLightOnKeypressOnly && mButtonPressed &&
+                                     (flags & PowerManager.USER_ACTIVITY_FLAG_NO_BUTTON_LIGHTS)
+diff --git a/services/core/jni/com_android_server_am_BatteryStatsService.cpp b/services/core/jni/com_android_server_am_BatteryStatsService.cpp
+index d3c8f2a8bde..b08868e2c7f 100644
+--- a/services/core/jni/com_android_server_am_BatteryStatsService.cpp
++++ b/services/core/jni/com_android_server_am_BatteryStatsService.cpp
+@@ -831,31 +831,15 @@ static jint getPowerHalSubsystemData(JNIEnv* env, jobject outBuf) {
+ }
+ 
+ static void setUpPowerStatsLocked() {
+-    /*
+-     * This is called from updateRpmStatsLocked() while BatteryStatsImpl's
+-     * lock (mStats) is held, and from the screen-on/off path.  getService()
+-     * blocks waiting for a lazy HIDL service; on this port neither
+-     * power.stats nor the legacy power HAL is registered, so every call
+-     * spent ~2s timing out with mStats held and delayed screen on/off.
+-     *
+-     * Use the non-blocking lookup and remember the result: the optional
+-     * power stats must never block battery stats or the power key path.
+-     */
+-    static bool sPowerStatsChecked = false;
+-    if (sPowerStatsChecked) {
+-        return;
+-    }
+-    sPowerStatsChecked = true;
+-
+     // First see if power.stats HAL is available. Fall back to power HAL if
+     // power.stats HAL is unavailable.
+-    if (android::hardware::power::stats::V1_0::IPowerStats::tryGetService() != nullptr) {
++    if (android::hardware::power::stats::V1_0::IPowerStats::getService() != nullptr) {
+         ALOGI("Using power.stats HAL");
+         gGetLowPowerStatsImpl = getPowerStatsHalLowPowerData;
+         gGetPlatformLowPowerStatsImpl = getPowerStatsHalPlatformData;
+         gGetSubsystemLowPowerStatsImpl = getPowerStatsHalSubsystemData;
+         gGetRailEnergyPowerStatsImpl = getPowerStatsHalRailEnergyData;
+-    } else if (android::hardware::power::V1_0::IPower::tryGetService() != nullptr) {
++    } else if (android::hardware::power::V1_0::IPower::getService() != nullptr) {
+         ALOGI("Using power HAL");
+         gGetLowPowerStatsImpl = getPowerHalLowPowerData;
+         gGetPlatformLowPowerStatsImpl = getPowerHalPlatformData;
+diff --git a/services/core/jni/com_android_server_lights_LightsService.cpp b/services/core/jni/com_android_server_lights_LightsService.cpp
+index cefae151578..35d8219651d 100644
+--- a/services/core/jni/com_android_server_lights_LightsService.cpp
++++ b/services/core/jni/com_android_server_lights_LightsService.cpp
+@@ -27,7 +27,6 @@
+ #include <utils/misc.h>
+ #include <utils/Log.h>
+ #include <map>
+-#include <mutex>
+ #include <stdio.h>
+ 
+ namespace android {
+@@ -43,21 +42,6 @@ using Return     = ::android::hardware::Return<T>;
+ 
+ static bool sLightSupported = true;
+ 
+-static std::mutex gLightLock;
+-static sp<ILight> gLightHal;
+-
+-/*
+- * Pre-warm the HIDL proxy while LightsService is initialised.  The first
+- * ILight::getService() on this device takes about a second; doing it here
+- * keeps that delay out of the user's first brightness change.
+- */
+-static void init_native(JNIEnv* /* env */, jobject /* clazz */) {
+-    std::lock_guard<std::mutex> lock(gLightLock);
+-    if (gLightHal == nullptr) {
+-        gLightHal = ILight::getService();
+-    }
+-}
+-
+ static bool validate(jint light, jint flash, jint brightness) {
+     bool valid = true;
+ 
+@@ -174,28 +158,12 @@ static void setLight_native(
+ 
+     {
+         android::base::Timer t;
+-        /*
+-         * Cache the ILight proxy.  ILight::getService() asks
+-         * hwservicemanager on every call, and on this build that lookup
+-         * takes about one second (it is the source of the "Excessive delay
+-         * setting light" warning).  Because the backlight change is
+-         * synchronous on the display thread, every slider step was delayed
+-         * by that second and updates queued up behind each other.
+-         *
+-         * Re-fetch only after a failed call so a restarted HAL is picked up.
+-         */
+-        std::lock_guard<std::mutex> lock(gLightLock);
+-        if (gLightHal == nullptr) {
+-            gLightHal = ILight::getService();
+-            if (gLightHal == nullptr) {
+-                sLightSupported = false;
+-                return;
+-            }
+-        }
+-        Return<Status> ret = gLightHal->setLight(type, state);
+-        if (!ret.isOk()) {
+-            gLightHal = nullptr;
++        sp<ILight> hal = ILight::getService();
++        if (hal == nullptr) {
++            sLightSupported = false;
++            return;
+         }
++        Return<Status> ret = hal->setLight(type, state);
+         processReturn(ret, type, state);
+         if (t.duration() > 50ms) ALOGD("Excessive delay setting light");
+     }
+@@ -203,7 +171,6 @@ static void setLight_native(
+ 
+ static const JNINativeMethod method_table[] = {
+     { "setLight_native", "(IIIIIII)V", (void*)setLight_native },
+-    { "init_native", "()V", (void*)init_native },
+ };
+ 
+ int register_android_server_LightsService(JNIEnv *env) {

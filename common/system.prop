@@ -205,3 +205,7 @@ ro.qti.sensors.scrn_ortn=false
 
 # Wake the screen when the phone is picked up (significant motion).
 doze.pulse.sigmotion=1
+
+# The generated build.prop on this product omits ro.build.fingerprint; keep a
+# consistent Samsung dev-keys identity for apps that read the property.
+ro.build.fingerprint=samsung/veyronltectc/veyronltectc:11/RQ3A.211001.001/eng.xie.20261209.004654:user/dev-keys
