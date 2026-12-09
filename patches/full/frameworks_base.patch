@@ -686,7 +686,7 @@ index 659e7efe7b2..4825b24afe6 100644
                          challenge, userId);
                  if (response.getResponseCode() != VerifyCredentialResponse.RESPONSE_OK) {
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index 61a338fdfa8..e4919a4ffbf 100644
+index 61a338fdfa8..2fd80dc5159 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
 @@ -155,6 +155,9 @@ import android.os.SystemProperties;
@@ -737,7 +737,7 @@ index 61a338fdfa8..e4919a4ffbf 100644
      // FIXME This state is shared between the input reader and handler thread.
      // Technically it's broken and buggy but it has been like this for many years
      // and we have not yet seen any problems.  Someday we'll rewrite this logic
-@@ -2277,6 +2304,195 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -2277,6 +2304,201 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          filter = new IntentFilter();
          filter.addAction(ACTION_TORCH_OFF);
          context.registerReceiver(torchReceiver, filter);
@@ -803,6 +803,12 @@ index 61a338fdfa8..e4919a4ffbf 100644
 +            Slog.w(TAG, "premium watch conditions failed", t);
 +            return false;
 +        }
++    }
++
++    /** True while a call is off-hook (the call UI must survive the lid close). */
++    private boolean isInCall() {
++        final TelephonyManager tm = mContext.getSystemService(TelephonyManager.class);
++        return tm != null && tm.isOffhook();
 +    }
 +
 +    /**
@@ -933,7 +939,7 @@ index 61a338fdfa8..e4919a4ffbf 100644
      }
  
      private void updateKeyAssignments() {
-@@ -4078,14 +4294,27 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -4078,14 +4300,31 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          }
  
          mDefaultDisplayPolicy.setLidState(newLidState);
@@ -953,18 +959,22 @@ index 61a338fdfa8..e4919a4ffbf 100644
 +                mPowerManager.userActivity(SystemClock.uptimeMillis(), false);
 +            }
 +            // The stock LID_BEHAVIOR_LOCK/SLEEP path would lock or sleep the
-+            // device here, before the premium watch decision, so any app other
-+            // than the launcher/keyguard ended up on the lock screen.  Only
-+            // apply the lid behavior when the watch is actually going to show;
-+            // for other apps the lid close must keep the current screen alive.
++            // device here.  The camera, the phone app and an active call keep
++            // the current screen instead; every other app keeps the stock lid
++            // behavior when the premium watch is not shown.
 +            final boolean premiumWatch = handlePremiumWatchLidClosed();
 +            if (!premiumWatch) {
-+                applyLidSwitchState();
++                if (isRestrictedPremiumWatchActivity() || isInCall()) {
++                    // Keep the panel awake and let the app stay in front.
++                    mPowerManager.userActivity(SystemClock.uptimeMillis(), false);
++                } else {
++                    applyLidSwitchState();
++                }
 +            }
          }
      }
  
-@@ -4178,6 +4407,18 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -4178,6 +4417,18 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          final int displayId = event.getDisplayId();
          final boolean isInjected = (policyFlags & WindowManagerPolicy.FLAG_INJECTED) != 0;
  
@@ -983,7 +993,7 @@ index 61a338fdfa8..e4919a4ffbf 100644
          // If screen is off then we treat the case where the keyguard is open but hidden
          // the same as if it were open and in front.
          // This will prevent any keys other than the power button from waking the screen
-@@ -4487,15 +4728,6 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -4487,15 +4738,6 @@ public class PhoneWindowManager implements WindowManagerPolicy {
              case KeyEvent.KEYCODE_ENDCALL: {
                  result &= ~ACTION_PASS_TO_USER;
                  if (down) {
@@ -999,7 +1009,7 @@ index 61a338fdfa8..e4919a4ffbf 100644
                      TelecomManager telecomManager = getTelecommService();
                      boolean hungUp = false;
                      if (telecomManager != null) {
-@@ -4512,11 +4744,18 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -4512,11 +4754,18 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                      if (!mEndCallKeyHandled) {
                          mHandler.removeCallbacks(mEndCallLongPress);
                          if (!canceled) {
@@ -1023,7 +1033,7 @@ index 61a338fdfa8..e4919a4ffbf 100644
                          }
                      }
                  }
-@@ -5586,6 +5825,17 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -5586,6 +5835,17 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          // LineageHardwareService to be up and running
          mSettingsObserver.observe();
  
