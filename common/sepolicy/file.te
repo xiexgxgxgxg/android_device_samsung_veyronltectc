@@ -2,6 +2,7 @@
 type camera_socket, file_type, core_data_file_type, data_file_type;
 type biometrics_vendor_data_file, data_file_type, file_type;
 type w2017_widevine_data_file, data_file_type, file_type;
+type w2017_widevine_usage_file, data_file_type, core_data_file_type, file_type;
 type vendor_audiopcm_data_file, data_file_type, file_type;
 type vendor_convergence_data_file, data_file_type, file_type;
 type vendor_gps_file, data_file_type, file_type;
@@ -80,3 +81,5 @@ type sec_roothelper_proc, fs_type, proc_type;
 
 # /proc/btwrite and /proc/lpm, written by the Bluetooth HAL.
 type sec_bluetooth_proc, fs_type, proc_type;
+
+type sysfs_w2017_gps_power, sysfs_type, fs_type;

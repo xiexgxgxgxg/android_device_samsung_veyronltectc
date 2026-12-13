@@ -11,26 +11,48 @@
 #include <chrono>
 
 namespace {
-constexpr char kKeypadLight[] = "/sys/devices/virtual/sec/sec_keypad/brightness";
 constexpr char kDisplayLight[] = "/sys/devices/soc/900000.qcom,mdss_mdp/900000.qcom,mdss_mdp:qcom,mdss_fb_primary/leds/lcd-backlight/brightness";
 constexpr auto kTimeout = std::chrono::seconds(5);
 constexpr auto kLidWakeGrace = std::chrono::milliseconds(750);
 using Clock = std::chrono::steady_clock;
 
-int openInput(const char* name) {
-    for (int index = 0; index < 32; ++index) {
-        char path[32];
-        snprintf(path, sizeof(path), "/dev/input/event%d", index);
-        const int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
-        if (fd < 0) continue;
-        char deviceName[96] = {};
-        if (ioctl(fd, EVIOCGNAME(sizeof(deviceName) - 1), deviceName) >= 0 &&
-            strcmp(name, deviceName) == 0) {
-            return fd;
+int openInput(const char* const* names, size_t nameCount) {
+    while (true) {
+        for (int index = 0; index < 32; ++index) {
+            char path[32];
+            snprintf(path, sizeof(path), "/dev/input/event%d", index);
+            const int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+            if (fd < 0) continue;
+            char deviceName[96] = {};
+            if (ioctl(fd, EVIOCGNAME(sizeof(deviceName) - 1), deviceName) >= 0) {
+                for (size_t nameIndex = 0; nameIndex < nameCount; ++nameIndex) {
+                    if (strcmp(names[nameIndex], deviceName) == 0) {
+                        return fd;
+                    }
+                }
+            }
+            close(fd);
         }
-        close(fd);
+        usleep(500000);
     }
-    return -1;
+}
+
+int openLight(const char* const* paths, size_t pathCount) {
+    while (true) {
+        for (size_t index = 0; index < pathCount; ++index) {
+            const int fd = open(paths[index], O_WRONLY | O_CLOEXEC);
+            if (fd >= 0) return fd;
+        }
+        usleep(500000);
+    }
+}
+
+int openDisplay(const char* path) {
+    while (true) {
+        const int fd = open(path, O_RDONLY | O_CLOEXEC);
+        if (fd >= 0) return fd;
+        usleep(500000);
+    }
 }
 
 bool displayOn(int fd) {
@@ -44,10 +66,16 @@ bool setLight(int fd, bool on) {
 }  // namespace
 
 int main() {
-    pollfd inputs[] = {{openInput("veyronlte_3x4-keypad"), POLLIN, 0},
-                       {openInput("folder_hall"), POLLIN, 0}};
-    const int led = open(kKeypadLight, O_WRONLY | O_CLOEXEC);
-    const int display = open(kDisplayLight, O_RDONLY | O_CLOEXEC);
+    const char* keypadNames[] = {
+            "veyronlte_3x4-keypad", "veyronltectc_3x4-keypad", "sec_keypad"};
+    const char* hallNames[] = {"folder_hall", "folder-hall", "hall"};
+    const char* ledPaths[] = {
+            "/sys/devices/virtual/sec/sec_keypad/brightness",
+            "/sys/class/sec/sec_keypad/brightness"};
+    pollfd inputs[] = {{openInput(keypadNames, sizeof(keypadNames) / sizeof(keypadNames[0])), POLLIN, 0},
+                       {openInput(hallNames, sizeof(hallNames) / sizeof(hallNames[0])), POLLIN, 0}};
+    const int led = openLight(ledPaths, sizeof(ledPaths) / sizeof(ledPaths[0]));
+    const int display = openDisplay(kDisplayLight);
     if (inputs[0].fd < 0 || inputs[1].fd < 0 || led < 0 || display < 0) return 1;
 
     unsigned char switches[(SW_MAX / 8) + 1] = {};

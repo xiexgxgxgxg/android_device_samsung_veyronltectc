@@ -90,11 +90,19 @@ public class CoverClockActivity extends Activity {
                     if (e1 == null || e2 == null) {
                         return false;
                     }
-                    if (Math.abs(e1.getX() - e2.getX()) <= 200.0f) {
-                        return false;
+                    final float deltaX = e2.getX() - e1.getX();
+                    final float deltaY = e2.getY() - e1.getY();
+                    if (Math.abs(deltaY) > Math.abs(deltaX)
+                            && deltaY < -120.0f
+                            && e1.getY() > getResources().getDisplayMetrics().heightPixels * 0.55f) {
+                        exitWatch(false);
+                        return true;
                     }
-                    finish();
-                    return true;
+                    if (Math.abs(deltaX) > 200.0f) {
+                        exitWatch(false);
+                        return true;
+                    }
+                    return false;
                 }
             };
 
@@ -191,9 +199,10 @@ public class CoverClockActivity extends Activity {
                     @Override
                     public void run() {
                         if (!isOnpause) {
-                            sendBroadcast(new Intent(ACTION_PAUSE_WATCH));
+                            exitWatch(true);
+                        } else {
+                            finish();
                         }
-                        finish();
                     }
                 }, 500L);
             }
@@ -202,6 +211,17 @@ public class CoverClockActivity extends Activity {
             public void onTick(long millisUntilFinished) {
             }
         }.start();
+    }
+
+    private void exitWatch(boolean lockAfterAnimation) {
+        if (mPreview) {
+            finish();
+            return;
+        }
+        if (lockAfterAnimation) {
+            sendBroadcast(new Intent(ACTION_PAUSE_WATCH));
+        }
+        finish();
     }
 
     private void setAutoDestroyTimer() {
@@ -238,7 +258,7 @@ public class CoverClockActivity extends Activity {
             mGestureDetector = new GestureDetector(this, mGestureListener);
         }
         mGestureDetector.onTouchEvent(event);
-        return super.onTouchEvent(event);
+        return true;
     }
 
     @Override
@@ -376,8 +396,7 @@ public class CoverClockActivity extends Activity {
                     mHandler.postDelayed(new Runnable() {
                         @Override
                         public void run() {
-                            sendBroadcast(new Intent(ACTION_PAUSE_WATCH));
-                            finish();
+                            exitWatch(true);
                         }
                     }, 200L);
                     return true;

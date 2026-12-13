@@ -51,3 +51,10 @@ TARGET_VENDOR_PROP += $(DEVICE_PATH)/vendor.prop
 
 # inherit from the proprietary version
 include vendor/samsung/veyronltectc/BoardConfigVendor.mk
+
+# Keep both the Settings fragment and its resource overlay device-local.
+ifeq ($(TARGET_DEVICE),veyronltectc)
+SOONG_CONFIG_NAMESPACES += veyronltectc
+SOONG_CONFIG_veyronltectc += watch_settings
+SOONG_CONFIG_veyronltectc_watch_settings := true
+endif

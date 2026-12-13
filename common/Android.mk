@@ -60,6 +60,14 @@ ALL_DEFAULT_INSTALLED_MODULES += \
 	$(BT_FIRMWARE_MOUNT_POINT) \
 	$(DSP_MOUNT_POINT)
 
+# QSEE first looks for the widevine application in /vendor/firmware.
+# Resolve the unmodified, device-specific files from APNHLOS.
+WV_FIRMWARE_LINKS := $(addprefix $(TARGET_OUT_VENDOR)/firmware/widevine.,mdt b00 b01 b02 b03 b04 b05 b06)
+$(WV_FIRMWARE_LINKS):
+	@mkdir -p $(dir $@)
+	$(hide) ln -sf /vendor/firmware_mnt/image/$(notdir $@) $@
+ALL_DEFAULT_INSTALLED_MODULES += $(WV_FIRMWARE_LINKS)
+
 IMS_LIBS := libimscamera_jni.so libimsmedia_jni.so
 IMS_SYMLINKS := $(addprefix $(TARGET_OUT_SYSTEM_EXT_APPS_PRIVILEGED)/ims/lib/arm64/,$(notdir $(IMS_LIBS)))
 $(IMS_SYMLINKS): $(LOCAL_INSTALLED_MODULE)

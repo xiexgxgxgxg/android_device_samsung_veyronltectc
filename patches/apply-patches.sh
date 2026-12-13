@@ -13,6 +13,13 @@ P=$TOP/device/samsung/veyronltectc/patches
 apply() {
     local repo=$1 patch=$2
     cd "$TOP/$repo"
+    # These checkouts already contain parts of the upstream-to-W2017
+    # delta. Only use the shorter patch on the exact tested revision.
+    case "$repo:$(git rev-parse HEAD)" in
+        hardware/interfaces:1fe4f41c9090a35a61ae0f1f0d70129a3cb9b4a0) patch="$P/shared/hardware_interfaces.patch" ;;
+        hardware/ril:e5722e1c5c51fb6f2e732e01c019e753c5f6dae6) patch="$P/shared/hardware_ril.patch" ;;
+        frameworks/base:136e5d92ec8bbbcb8cec492f0dba54c69e9fad4b) patch="$P/shared/frameworks_base.patch" ;;
+    esac
     if git apply --reverse --check "$patch" >/dev/null 2>&1; then
         echo "already applied: $(basename "$patch")"
     else
@@ -21,6 +28,7 @@ apply() {
     fi
 }
 
+apply kernel/samsung/msm8996              "$P/full/kernel_samsung_msm8996.patch"
 apply hardware/interfaces                  "$P/full/hardware_interfaces.patch"
 apply system/netd                          "$P/full/system_netd.patch"
 apply system/libhidl                       "$P/full/system_libhidl.patch"

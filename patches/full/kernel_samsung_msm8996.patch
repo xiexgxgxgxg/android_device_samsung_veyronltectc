@@ -1,0 +1,231 @@
+diff --git a/arch/arm64/configs/veyronlte_ctc_defconfig b/arch/arm64/configs/veyronlte_ctc_defconfig
+index c4479dab..2925150f 100755
+--- a/arch/arm64/configs/veyronlte_ctc_defconfig
++++ b/arch/arm64/configs/veyronlte_ctc_defconfig
+@@ -418,7 +418,7 @@ CONFIG_CMA=y
+ # CONFIG_CMA_DEBUG is not set
+ CONFIG_CMA_PINPAGE_MIGRATION=y
+ CONFIG_CMA_AREAS=7
+-CONFIG_ZSWAP=y
++# CONFIG_ZSWAP is not set
+ # CONFIG_ZSWAP_ENABLE_WRITEBACK is not set
+ # CONFIG_ZSWAP_COMPACTION is not set
+ CONFIG_ZPOOL=y
+@@ -1162,7 +1162,8 @@ CONFIG_SS_VIBRATOR=y
+ CONFIG_BLK_DEV=y
+ # CONFIG_BLK_DEV_NULL_BLK is not set
+ # CONFIG_BLK_DEV_PCIESSD_MTIP32XX is not set
+-# CONFIG_ZRAM is not set
++CONFIG_ZRAM=y
++CONFIG_ZRAM_LZ4_COMPRESS=y
+ # CONFIG_BLK_CPQ_CISS_DA is not set
+ # CONFIG_BLK_DEV_DAC960 is not set
+ # CONFIG_BLK_DEV_UMEM is not set
+diff --git a/drivers/battery_v2/sec_battery.c b/drivers/battery_v2/sec_battery.c
+index d662262e..0273d764 100755
+--- a/drivers/battery_v2/sec_battery.c
++++ b/drivers/battery_v2/sec_battery.c
+@@ -580,7 +580,15 @@ static int sec_bat_check_afc_temp(struct sec_battery_info *battery, int input_cu
+ 				}
+ 				break;
+ 			case POWER_SUPPLY_TYPE_HV_MAINS_CHG_LIMIT:
++#ifdef CONFIG_MACH_VEYRONLTE_CHN_CTC
++				/* Ending a power-saving request must not override a hot
++				 * charger. Use the original recovery hysteresis even
++				 * when SIOP initiated the transition to 5 V. */
++				if (battery->chg_limit &&
++				    battery->chg_temp < battery->pdata->chg_high_temp_recovery) {
++#else
+ 				if (battery->chg_limit && ((battery->chg_temp < battery->pdata->chg_high_temp_recovery) || battery->vbus_chg_by_siop)) {
++#endif
+ 					/* vbus level : 5V --> 9V */
+ 					if (battery->chg_limit_recovery_cable == POWER_SUPPLY_TYPE_HV_MAINS_12V) {
+ 						muic_afc_set_voltage(SEC_INPUT_VOLTAGE_12V);
+@@ -753,7 +761,14 @@ static int sec_bat_set_charging_current(struct sec_battery_info *battery)
+ 		}
+ #endif
+ 		/* do not use heating control with hv wireless charger */
+-		if (battery->capacity <= battery->threshold_capacity) {
++		if (battery->capacity <= battery->threshold_capacity
++#ifdef CONFIG_MACH_VEYRONLTE_CHN_CTC
++		    /* Keep the low-SOC shortcut for cool devices only. */
++		    && !(battery->pdata->chg_temp_check &&
++			 is_hv_wire_type(battery->cable_type) &&
++			 battery->chg_temp > battery->pdata->chg_high_temp)
++#endif
++		    ) {
+ 			if(!is_hv_wireless_type(battery->cable_type)) {
+ 				if (battery->cable_type == POWER_SUPPLY_TYPE_WIRELESS_PACK ||
+ 					battery->cable_type == POWER_SUPPLY_TYPE_WIRELESS_PACK_TA) {
+diff --git a/drivers/input/keyboard/abov_touchkey_ft16xx_folder.c b/drivers/input/keyboard/abov_touchkey_ft16xx_folder.c
+index f3064748..961111b7 100755
+--- a/drivers/input/keyboard/abov_touchkey_ft16xx_folder.c
++++ b/drivers/input/keyboard/abov_touchkey_ft16xx_folder.c
+@@ -219,7 +219,6 @@ struct abov_touchkey_dt_data {
+ };
+ 
+ static int abov_touchkey_led_status;
+-static int abov_touchled_cmd_reserved;
+ 
+ static int abov_tk_suspend(struct device *dev);
+ static int abov_tk_input_open(struct input_dev *dev);
+@@ -983,17 +982,14 @@ static ssize_t touchkey_led_control(struct device *dev,
+ 		cmd = CMD_LED_OFF;
+ 
+ 	if (!info->enabled){
+-		abov_touchled_cmd_reserved = 1;
+ 		goto out;
+ 	}
+ 
+ 	ret = abov_tk_i2c_write(client, ABOV_BTNSTATUS, &cmd, 1);
+ 	if (ret < 0){
+ 		input_err(true, &client->dev, "%s fail(%d)\n", __func__, ret);
+-		abov_touchled_cmd_reserved = 1;
+ 		goto out;
+ 	}
+-	abov_touchled_cmd_reserved = 0;
+ 	input_info(true, &client->dev, "%s %s\n", __func__, data ? "ON" : "OFF");
+ 
+ out:
+@@ -2613,14 +2609,15 @@ static int abov_tk_resume(struct device *dev)
+ 	if (info->glovemode)
+ 		abov_glove_mode_enable(client, CMD_GLOVE_ON);
+ 
+-	if (abov_touchled_cmd_reserved && \
+-		abov_touchkey_led_status == CMD_LED_ON) {
+-		abov_touchled_cmd_reserved = 0;
++	/* Opening the W2017 cuts power to the outer keys. The framework
++	 * caches BUTTONS, so a still-on request may never be sent again.
++	 * Replay the last request after the controller finishes resetting. */
++	if (abov_touchkey_led_status == CMD_LED_ON) {
+ 		led_data = abov_touchkey_led_status;
+ 
+ 		abov_tk_i2c_write(client, ABOV_BTNSTATUS, &led_data, 1);
+ 
+-		input_info(true, &info->client->dev, "%s: LED reserved on\n", __func__);
++		input_info(true, &info->client->dev, "%s: LED restored\n", __func__);
+ 	}
+ 
+ 	enable_irq(info->irq);
+@@ -2710,7 +2707,9 @@ static int abov_tk_input_open(struct input_dev *dev)
+ 	if (info->pinctrl) {
+ 		int retval;
+ 		retval = abov_pinctrl_configure(info, true);
+-		input_info(true, &info->client->dev, "failed to put the pin in active state\n");
++		if (retval)
++			input_err(true, &info->client->dev,
++				"touchkey active pinctrl failed: %d\n", retval);
+ 	}
+ 
+ 	return 0;
+@@ -2727,7 +2726,9 @@ static void abov_tk_input_close(struct input_dev *dev)
+ 	if (info->pinctrl) {
+ 		int retval;
+ 		retval = abov_pinctrl_configure(info, false);
+-		input_info(true, &info->client->dev, "failed to put the pin in suspend state\n");
++		if (retval)
++			input_err(true, &info->client->dev,
++				"touchkey suspend pinctrl failed: %d\n", retval);
+ 	}
+ 
+ }
+diff --git a/drivers/thermal/msm_thermal.c b/drivers/thermal/msm_thermal.c
+index d97c634a..9cf4470c 100755
+--- a/drivers/thermal/msm_thermal.c
++++ b/drivers/thermal/msm_thermal.c
+@@ -3535,6 +3535,50 @@ init_kthread:
+ 		kthread_stop(hotplug_task);
+ }
+ 
++#ifdef CONFIG_MACH_VEYRONLTE_CHN_CTC
++/*
++ * No userspace thermal-engine on this product. Keep the interrupt trips
++ * for emergency mitigation and request a softer cap for sustained load.
++ * The existing mitigation worker combines it with all other limits.
++ * Deferrable work does not wake an idle phone for a temperature sample.
++ */
++static unsigned int veyron_cap = UINT_MAX;
++static void veyron_check_load(struct work_struct *work);
++static DECLARE_DEFERRABLE_WORK(veyron_load_work, veyron_check_load);
++
++static void veyron_check_load(struct work_struct *work)
++{
++	static const unsigned int sensors[] = { 4, 6, 9, 11 };
++	unsigned int i, cap = READ_ONCE(veyron_cap);
++	long temp, hottest = 0;
++	bool valid = true;
++
++	for (i = 0; i < ARRAY_SIZE(sensors); i++) {
++		if (therm_get_temp(sensors[i], THERM_TSENS_ID, &temp)) {
++			valid = false;
++			continue;
++		}
++		hottest = max(hottest, temp);
++	}
++	if (hottest >= 78)
++		cap = 1036800;
++	else if (hottest >= 70 && cap == UINT_MAX)
++		cap = 1555200;
++	else if (valid && hottest < 60)
++		cap = UINT_MAX;
++	else if (valid && hottest < 68 && cap == 1036800)
++		cap = 1555200;
++
++	if (cap != READ_ONCE(veyron_cap)) {
++		WRITE_ONCE(veyron_cap, cap);
++		pr_info_ratelimited("W2017 thermal %ld C, CPU cap %u kHz\n",
++				    hottest, cap == UINT_MAX ? 0 : cap);
++		complete(&freq_mitigation_complete);
++	}
++	schedule_delayed_work(&veyron_load_work, 2 * HZ);
++}
++#endif
++
+ static __ref int do_freq_mitigation(void *data)
+ {
+ 	int ret = 0;
+@@ -3554,6 +3598,9 @@ static __ref int do_freq_mitigation(void *data)
+ 			max_freq_req = (cpus[cpu].max_freq) ?
+ 					msm_thermal_info.freq_limit :
+ 					UINT_MAX;
++#ifdef CONFIG_MACH_VEYRONLTE_CHN_CTC
++			max_freq_req = min(max_freq_req, READ_ONCE(veyron_cap));
++#endif
+ 			max_freq_req = min(max_freq_req,
+ 					cpus[cpu].user_max_freq);
+ 
+@@ -3704,6 +3751,9 @@ init_freq_thread:
+ 				PTR_ERR(freq_mitigation_task));
+ 		return;
+ 	}
++#ifdef CONFIG_MACH_VEYRONLTE_CHN_CTC
++	schedule_delayed_work(&veyron_load_work, 2 * HZ);
++#endif
+ }
+ 
+ int msm_thermal_get_freq_plan_size(uint32_t cluster, unsigned int *table_len)
+@@ -6004,6 +6054,14 @@ static int fetch_cpu_mitigaiton_info(struct msm_thermal_data *data,
+ 		create_alias_name(_cpu, limits, pdev);
+ 	}
+ 
++#ifdef CONFIG_MACH_VEYRONLTE_CHN_CTC
++	/* The stock W2017 QCDT only lists boot mitigation CPUs. The kernel
++	 * switches to interrupts at late init, so use the same CPU set for
++	 * the existing emergency frequency trip when its mask is absent. */
++	if (!data->freq_mitig_control_mask)
++		data->freq_mitig_control_mask = data->bootup_freq_control_mask;
++#endif
++
+ fetch_mitig_exit:
+ 	return err;
+ }
+@@ -7028,6 +7086,9 @@ static int msm_thermal_dev_exit(struct platform_device *inp_dev)
+ 	struct cluster_info *cluster_ptr = NULL;
+ 	struct rail *r = NULL;
+ 
++#ifdef CONFIG_MACH_VEYRONLTE_CHN_CTC
++	cancel_delayed_work_sync(&veyron_load_work);
++#endif
+ 	unregister_reboot_notifier(&msm_thermal_reboot_notifier);
+ 	if (msm_therm_debugfs && msm_therm_debugfs->parent)
+ 		debugfs_remove_recursive(msm_therm_debugfs->parent);

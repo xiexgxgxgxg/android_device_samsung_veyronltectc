@@ -1,0 +1,46 @@
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    android:title="@string/premium_watch_title">
+    <SwitchPreference
+        android:key="premium_watch_switch_onoff"
+        android:persistent="false"
+        android:title="@string/watch_premium_watch_switch_onoff" />
+    <SwitchPreference
+        android:key="sub_lcd_auto_lock"
+        android:persistent="false"
+        android:title="@string/watch_sub_lcd_auto_lock" />
+    <ListPreference
+        android:key="premium_watch_style_option"
+        android:persistent="false"
+        android:title="@string/watch_premium_watch_style_option"
+        android:entries="@array/watch_faces"
+        android:entryValues="@array/watch_faces_values" />
+    <SwitchPreference
+        android:key="premium_watch_sound"
+        android:persistent="false"
+        android:title="@string/watch_premium_watch_sound" />
+    <SwitchPreference
+        android:key="premium_watch_display_signature"
+        android:persistent="false"
+        android:title="@string/watch_premium_watch_display_signature" />
+    <EditTextPreference
+        android:key="premiumwatch_signature_str"
+        android:persistent="false"
+        android:title="@string/watch_premiumwatch_signature_str"
+        android:dependency="premium_watch_display_signature" />
+    <ListPreference
+        android:key="premium_watch_dualclock_timezoneid"
+        android:persistent="false"
+        android:title="@string/watch_premium_watch_dualclock_timezoneid"
+        android:entries="@array/watch_cities"
+        android:entryValues="@array/watch_cities_values" />
+    <ListPreference
+        android:key="premium_watch_weather_city"
+        android:persistent="false"
+        android:title="@string/watch_premium_watch_weather_city"
+        android:entries="@array/watch_weather"
+        android:entryValues="@array/watch_weather_values" />
+    <Preference
+        android:key="watch_preview"
+        android:persistent="false"
+        android:title="@string/watch_watch_preview" />
+</PreferenceScreen>

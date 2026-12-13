@@ -34,3 +34,44 @@ index 6aff3acd1d..e6241a5880 100644
        }
      } else if (cons_usage & GRALLOC1_CONSUMER_USAGE_HWCOMPOSER) {
        // XXX: If we still haven't set a format, default to RGBA8888
+diff --git a/libqdutils/qdMetaData.cpp b/libqdutils/qdMetaData.cpp
+index 9f73e443c0..a79db25cb9 100644
+--- a/libqdutils/qdMetaData.cpp
++++ b/libqdutils/qdMetaData.cpp
+@@ -30,6 +30,7 @@
+ #include <errno.h>
+ #include <string.h>
+ #include <sys/mman.h>
++#include <unistd.h>
+ #include <log/log.h>
+ #include <cinttypes>
+ #include <gralloc_priv.h>
+@@ -67,6 +68,28 @@ static int validateAndMap(private_handle_t* handle) {
+ 
+ int setMetaData(private_handle_t *handle, DispParamType paramType,
+                 void *param) {
++    // The W2017 camera shim gives the 32-bit Marshmallow HAL a 21-int
++    // copy of the gralloc handle. Only the fds and magic share the current
++    // layout. Map its metadata fd for this call without storing pointers
++    // in the legacy handle or taking ownership of its descriptors.
++#if !defined(__LP64__)
++    const native_handle_t *raw = reinterpret_cast<const native_handle_t *>(handle);
++    if (raw && raw->version == sizeof(native_handle_t) && raw->numFds == 2 &&
++        raw->numInts == 21 && raw->data[2] == private_handle_t::kMagic &&
++        raw->data[0] >= 0 && raw->data[1] >= 0 && raw->data[4] > 0) {
++        const size_t length = getMetaDataSize();
++        // 3.18 uses anon_inode_getfile for dma-buf. Only SEEK_END
++        // reports the actual size, and dma_buf_llseek leaves f_pos alone.
++        if (lseek(raw->data[1], 0, SEEK_END) < (off_t)length)
++            return -EINVAL;
++        void *addr = mmap(nullptr, length, PROT_READ | PROT_WRITE,
++                          MAP_SHARED, raw->data[1], 0);
++        if (addr == MAP_FAILED) return -errno;
++        const int rc = setMetaDataVa(static_cast<MetaData_t *>(addr), paramType, param);
++        munmap(addr, length);
++        return rc;
++    }
++#endif
+     auto err = validateAndMap(handle);
+     if (err != 0)
+         return err;

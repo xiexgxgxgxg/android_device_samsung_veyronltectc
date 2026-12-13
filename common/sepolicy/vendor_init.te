@@ -49,3 +49,5 @@ dontaudit vendor_init mnt_product_file:dir getattr;
 
 # init.veyronltectc.rc creates the Widevine provisioning directory.
 allow vendor_init w2017_widevine_data_file:dir { create getattr setattr };
+allow vendor_init w2017_widevine_usage_file:dir { create getattr setattr };
+allow vendor_init media_data_file:dir { add_name search write };

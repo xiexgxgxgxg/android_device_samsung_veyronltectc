@@ -75,8 +75,8 @@ on boot
     chown bluetooth bluetooth /dev/ttyHS0
     chmod 0660 /dev/ttyHS0
     
-# SSWAP
-    write /proc/sys/vm/swappiness 130
+# zRAM is initialized once by swapon_all in init.target.rc.
+    write /proc/sys/vm/swappiness 100
     
 # Permissions for System LSI NFC
 # NFC : Permissions for NFC
@@ -126,6 +126,8 @@ on boot
 on post-fs-data
     # Private storage for the original 32-bit Widevine plugin.
     mkdir /data/vendor/wv 0770 media mediadrm
+    # The stock plugin also uses a separate directory for media UID 1013.
+    mkdir /data/mediadrm/IDM1013 0770 media mediadrm
 
 # Socket directory for the vendor camera daemon (6.0.1 mm-camera2 stack).
 # The daemon itself is declared in init.qcom.rc (class hal, started by init);
@@ -191,14 +193,6 @@ on charger
     mount ext4 /dev/block/bootdevice/by-name/carrier /vzw nosuid nodev noatime noauto_da_alloc,discard,journal_async_commit,errors=panic
     chown system system /vzw
     chmod 0744 /vzw
-
-# SSWAP
-service swapon /sbin/sswap -s -f 2048
-    class core
-    user root
-    group root
-    seclabel u:r:sswap:s0
-    oneshot
 
 # Bluetooth
 on property:wc_transport.start_hci=true

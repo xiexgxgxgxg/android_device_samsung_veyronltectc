@@ -16,6 +16,8 @@
  */
 
 #include <ctype.h>
+#include <dirent.h>
+#include <stdio.h>
 #include <errno.h>
 #include <inttypes.h>
 #include <stdlib.h>
@@ -33,7 +35,30 @@
 #define TEMPERATURE_FILE_FORMAT       "/sys/class/thermal/thermal_zone%d/temp"
 #define CPU_ONLINE_FILE_FORMAT        "/sys/devices/system/cpu/cpu%d/online"
 
-#define BATTERY_SENSOR_NUM            29
+// Thermal zone indices depend on the order in which drivers probe.
+static int find_zone(const char *type) {
+    DIR *zones = opendir("/sys/class/thermal");
+    if (!zones) return -errno;
+    int found = -ENODEV;
+    struct dirent *entry;
+    while ((entry = readdir(zones)) != NULL) {
+        int index;
+        char extra, path[64], label[64];
+        if (sscanf(entry->d_name, "thermal_zone%d%c", &index, &extra) != 1) continue;
+        snprintf(path, sizeof(path), "/sys/class/thermal/thermal_zone%d/type", index);
+        FILE *f = fopen(path, "r");
+        if (!f) continue;
+        int match = fscanf(f, "%63s", label) == 1 && !strcmp(label, type);
+        fclose(f);
+        if (match) {
+            found = index;
+            break;
+        }
+    }
+    closedir(zones);
+    return found;
+}
+
 #define GPU_SENSOR_NUM                14
 #define SKIN_SENSOR_NUM               24
 
@@ -152,12 +177,21 @@ static ssize_t get_temperatures(thermal_module_t *module, temperature_t *list, s
 
     // Battery temperature.
     if (current_index < size) {
-        // tsens_tz_sensor29: battery: temperature in millidegrees Celsius.
-        result = read_temperature(BATTERY_SENSOR_NUM, DEVICE_TEMPERATURE_BATTERY, BATTERY_LABEL,
+        // Zone 29 is DLMt_APC1 on W2017. Only the battery zone reports
+        // the cell temperature in millidegrees. Do not lose CPU/GPU
+        // reporting if the power supply has not finished registering.
+        int battery = find_zone(BATTERY_LABEL);
+        result = battery < 0 ? battery : read_temperature(battery, DEVICE_TEMPERATURE_BATTERY, BATTERY_LABEL,
                 0.001, UNKNOWN_TEMPERATURE, BATTERY_SHUTDOWN_THRESHOLD, UNKNOWN_TEMPERATURE,
                 &list[current_index]);
         if (result < 0) {
-            return result;
+            list[current_index] = (temperature_t) {
+                .type = DEVICE_TEMPERATURE_BATTERY, .name = BATTERY_LABEL,
+                .current_value = UNKNOWN_TEMPERATURE,
+                .throttling_threshold = UNKNOWN_TEMPERATURE,
+                .shutdown_threshold = BATTERY_SHUTDOWN_THRESHOLD,
+                .vr_throttling_threshold = UNKNOWN_TEMPERATURE
+            };
         }
         current_index++;
     }
@@ -173,7 +207,7 @@ static ssize_t get_temperatures(thermal_module_t *module, temperature_t *list, s
         }
         current_index++;
     }
-    return TEMPERATURE_NUM;
+    return current_index;
 }
 
 static ssize_t get_cpu_usages(thermal_module_t *module, cpu_usage_t *list) {

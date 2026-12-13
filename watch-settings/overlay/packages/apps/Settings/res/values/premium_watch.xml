@@ -1,0 +1,87 @@
+<resources>
+    <string name="watch_premium_watch_switch_onoff">Show watch on close</string>
+    <string name="watch_sub_lcd_auto_lock">Lock when closed</string>
+    <string name="watch_premium_watch_style_option">Watch face</string>
+    <string name="watch_premium_watch_sound">Sound</string>
+    <string name="watch_premium_watch_display_signature">Show signature</string>
+    <string name="watch_premiumwatch_signature_str">Signature</string>
+    <string name="watch_premium_watch_dualclock_timezoneid">Second clock city</string>
+    <string name="watch_premium_watch_weather_city">Weather city</string>
+    <string name="watch_watch_preview">Preview</string>
+    <string-array name="watch_faces">
+        <item>Dual clock</item>
+        <item>Pearl Gold</item>
+        <item>Titan Black</item>
+        <item>Sawtooth</item>
+        <item>Dark Moon</item>
+        <item>Light Moon</item>
+    </string-array>
+    <string-array name="watch_cities">
+        <item>Beijing</item>
+        <item>London</item>
+        <item>New York</item>
+        <item>Tokyo</item>
+        <item>Paris</item>
+        <item>Sydney</item>
+        <item>Dubai</item>
+        <item>Moscow</item>
+    </string-array>
+    <string-array name="watch_weather">
+        <item>Changchun</item>
+        <item>Beijing</item>
+        <item>Shanghai</item>
+        <item>Guangzhou</item>
+        <item>Shenzhen</item>
+        <item>Chengdu</item>
+        <item>Wuhan</item>
+        <item>Xi\'an</item>
+        <item>Harbin</item>
+        <item>Shenyang</item>
+        <item>London</item>
+        <item>New York</item>
+        <item>Tokyo</item>
+        <item>Paris</item>
+        <item>Sydney</item>
+        <item>Dubai</item>
+        <item>Moscow</item>
+    </string-array>
+    <string-array name="watch_weather_values" translatable="false">
+        <item>长春</item>
+        <item>北京</item>
+        <item>上海</item>
+        <item>广州</item>
+        <item>深圳</item>
+        <item>成都</item>
+        <item>武汉</item>
+        <item>西安</item>
+        <item>哈尔滨</item>
+        <item>沈阳</item>
+        <item>伦敦</item>
+        <item>纽约</item>
+        <item>东京</item>
+        <item>巴黎</item>
+        <item>悉尼</item>
+        <item>迪拜</item>
+        <item>莫斯科</item>
+    </string-array>
+    <string-array name="watch_faces_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+    </string-array>
+    <string-array name="watch_cities_values" translatable="false">
+        <item>Asia/Shanghai</item>
+        <item>Europe/London</item>
+        <item>America/New_York</item>
+        <item>Asia/Tokyo</item>
+        <item>Europe/Paris</item>
+        <item>Australia/Sydney</item>
+        <item>Asia/Dubai</item>
+        <item>Europe/Moscow</item>
+    </string-array>
+    <string name="premium_watch_title">Advanced animated watch</string>
+    <string name="premium_watch_summary">Pearl Gold / Titan Black / Sawtooth / Dark Moon / Light Moon / Dual clock</string>
+</resources>

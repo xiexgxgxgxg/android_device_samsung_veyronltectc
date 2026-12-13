@@ -1,0 +1,54 @@
+diff --git a/rild/Android.mk b/rild/Android.mk
+index 624253c..c840a46 100644
+--- a/rild/Android.mk
++++ b/rild/Android.mk
+@@ -15,6 +15,17 @@ LOCAL_CFLAGS += -Wall -Wextra -Werror
+ # interposition wins during dlopen of the vendor RIL blob.
+ LOCAL_SHARED_LIBRARIES :=
+ 
++ifeq ($(TARGET_DEVICE),veyronltectc)
++# W2017: the stock vendor RIL blob needs the compatibility shim in the link map,
++# and the shim has to precede libril.so so that its RIL_onRequestComplete()
++# interposition wins (it repacks Samsung's 536-byte RIL_CardStatus_v6 into
++# AOSP's 408-byte struct and trims the vendor's longer response arrays).
++# Order in this list is the order of the DT_NEEDED entries; rild.c anchors the
++# symbol so --as-needed keeps the entry.
++LOCAL_SHARED_LIBRARIES += libril_compat_shim
++LOCAL_CFLAGS += -DENABLE_RIL_COMPAT_SHIM
++endif
++
+ ifeq ($(TARGET_DEVICE),le_x620)
+ LOCAL_SHARED_LIBRARIES += libril_x620_shim
+ LOCAL_CFLAGS += -DENABLE_X620_RIL_SHIM
+diff --git a/rild/rild.c b/rild/rild.c
+index 1473d1a..83bb835 100644
+--- a/rild/rild.c
++++ b/rild/rild.c
+@@ -35,6 +35,27 @@
+ #include <sys/types.h>
+ #include <libril/ril_ex.h>
+ 
++#ifdef ENABLE_RIL_COMPAT_SHIM
++/*
++ * Device hook (W2017): the stock 6.0.1 libsec-ril.so needs the compatibility
++ * shim (device/samsung/veyronltectc/rildshim) in the link map, and it must be
++ * loaded *before* libril.so because it interposes RIL_onRequestComplete(),
++ * which libril also exports.  The shim provides strdup8to16()/strdup16to8()
++ * from the old libutils, Message::SpaceUsed(), the gsm.current.phone-type
++ * quirk and, critically, the repack of Samsung's 536-byte RIL_CardStatus_v6
++ * into AOSP's 408-byte struct - without it libril answers
++ * RadioError::INVALID_RESPONSE and the framework sees no SIM at all.
++ *
++ * init's LD_PRELOAD never reaches this vendor process (the camera HALs hit the
++ * same wall and carry their shims as DT_NEEDED entries), so the dependency is
++ * declared on rild itself and anchored here to survive --as-needed.
++ * libril_compat_shim must stay ahead of libril in LOCAL_SHARED_LIBRARIES.
++ */
++extern char* strdup16to8(const uint16_t* s);
++__attribute__((used)) static void* const g_ril_compat_shim_anchor =
++        (void*)&strdup16to8;
++#endif
++
+ #ifdef ENABLE_X620_RIL_SHIM
+ extern int ifc_ccmni_md_cfg(const char* ifname, int md_id);
+ __attribute__((used)) static void* const g_x620_ril_shim_anchor =

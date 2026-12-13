@@ -1,0 +1,2 @@
+# The Samsung location library reports GPS activity to the battery driver.
+allow hal_gnss_default sysfs_w2017_gps_power:file { getattr open write };

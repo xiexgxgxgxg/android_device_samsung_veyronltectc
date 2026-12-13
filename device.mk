@@ -17,6 +17,11 @@
 # Get non-open-source specific aspects
 $(call inherit-product, vendor/samsung/veyronltectc/veyronltectc-vendor.mk)
 
+# Only the W2017 Settings build has the corresponding fragment.
+ifeq ($(TARGET_PRODUCT),lineage_veyronltectc)
+DEVICE_PACKAGE_OVERLAYS += $(LOCAL_PATH)/watch-settings/overlay
+endif
+
 # Local overlays
 DEVICE_PACKAGE_OVERLAYS += \
     $(LOCAL_PATH)/overlay

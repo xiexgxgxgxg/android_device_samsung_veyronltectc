@@ -7,6 +7,27 @@ project lives here as a patch and is applied to the checkout before a build
 this device until the script has run, and the patch set is part of this device
 tree's source of truth — review it here, not in the upstream projects.
 
+## 2026-12-13 build and cleanup
+
+Run `TOP=/data/lineage-18.1 bash device/samsung/veyronltectc/patches/apply-patches.sh`
+from the Android root before building. The full set includes the W2017
+kernel changes, native watch settings, two-display policy, touch keys,
+SystemUI, camera buffer and metadata compatibility, and the legacy DRM ABI.
+The default product makefiles supply the LineageOS version and ZIP name.
+
+The dedicated W2017 kernel includes the four kernel changes in commit
+`15a1d626555b2f849a8256e7805b08a0d7a31637`. The kernel patch is retained
+for the previous revision `f7a54a6e`. The script detects an already patched
+kernel and skips it. When cleaning up, reverse only changes applied during
+that build. Leave committed kernel changes in place.
+
+The local X620 development branches already contain changes in three
+projects. The script selects a patch in `shared/` only at an exact matching
+HEAD in frameworks/base, hardware/interfaces or hardware/ril. A clean
+LineageOS 18.1 checkout uses `full/`. Keep the working tree unchanged during
+the build. The W2017 changes can be reversed with `git apply -R` using the
+same selected patch after a successful build. Preserve other devices’ edits.
+
 ## 2026-12-03: consolidated full patch set (current)
 
 The source checkouts have been restored to their manifest revisions.  The

@@ -113,3 +113,20 @@ index d20bd7a89..61ccd4ec3 100644
          return;
      }
  
+diff --git a/headers/media_plugin/media/drm/DrmAPI.h b/headers/media_plugin/media/drm/DrmAPI.h
+index 17b9993fa..ba8ae1710 100644
+--- a/headers/media_plugin/media/drm/DrmAPI.h
++++ b/headers/media_plugin/media/drm/DrmAPI.h
+@@ -287,6 +287,12 @@ namespace android {
+                                                   Vector<uint8_t> &certificate,
+                                                   Vector<uint8_t> &wrapped_key) = 0;
+ 
++#ifdef W2017_LEGACY_DRM_ABI
++        // Samsung's Android 6 plugin has one extra vtable entry here.
++        // Reserve the slot for ABI compatibility only. Never invoke it.
++        virtual status_t unprovisionDevice() = 0;
++#endif
++
+         // A means of enforcing the contractual requirement for a concurrent stream
+         // limit per subscriber across devices is provided via SecureStop.  SecureStop
+         // is a means of securely monitoring the lifetime of sessions. Since playback

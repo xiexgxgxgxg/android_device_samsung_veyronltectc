@@ -229,4 +229,6 @@
 /(vendor|system/vendor)/bin/display_qservice_stub    u:object_r:sec_roothelper_vendor_exec:s0
 /(vendor|system/vendor)/bin/wifiloader u:object_r:sec_roothelper_vendor_exec:s0
 
-/vendor/bin/w2017-keypad-backlight    u:object_r:w2017_keypad_exec:s0
+/(vendor|system/vendor)/bin/w2017-keypad-backlight    u:object_r:w2017_keypad_exec:s0
+
+/data/mediadrm/IDM1013(/.*)?          u:object_r:w2017_widevine_usage_file:s0

@@ -2,3 +2,7 @@
 allow hal_drm_default vendor_data_file:dir search;
 allow hal_drm_default w2017_widevine_data_file:dir create_dir_perms;
 allow hal_drm_default w2017_widevine_data_file:file create_file_perms;
+# The secondary usage table still lives below the legacy media directory.
+allow hal_drm_default media_data_file:dir search;
+allow hal_drm_default w2017_widevine_usage_file:dir create_dir_perms;
+allow hal_drm_default w2017_widevine_usage_file:file create_file_perms;

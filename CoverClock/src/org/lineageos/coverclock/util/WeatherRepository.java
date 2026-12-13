@@ -117,8 +117,16 @@ public final class WeatherRepository {
     }
 
     public static String currentCity(Context context) {
-        String city = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
-                .getString(KEY_CITY, null);
+        String city = android.provider.Settings.System.getString(
+                context.getContentResolver(), "premium_watch_weather_city");
+        if (city == null) {
+            city = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+                    .getString(KEY_CITY, null);
+            if (city != null && coords(city) != null) {
+                android.provider.Settings.System.putString(context.getContentResolver(),
+                        "premium_watch_weather_city", city);
+            }
+        }
         if (city == null || coords(city) == null) {
             city = defaultCity();
         }

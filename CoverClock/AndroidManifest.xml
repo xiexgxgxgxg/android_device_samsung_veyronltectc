@@ -51,16 +51,5 @@
             android:directBootAware="true"
             android:exported="false" />
 
-        <activity
-            android:name=".CoverClockSettings"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
-            android:exported="true"
-            android:label="@string/settings_name"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
-            <intent-filter>
-                <action android:name="org.lineageos.coverclock.SETTINGS" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
     </application>
 </manifest>
