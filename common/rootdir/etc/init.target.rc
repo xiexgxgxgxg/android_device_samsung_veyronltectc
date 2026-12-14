@@ -226,6 +226,14 @@ service per_proxy /vendor/bin/pm-proxy
 on property:init.svc.per_mgr=running
     start per_proxy
 
+# The stock fingerprint HAL accesses the secure SPI path on SIGTERM.
+# Stop it before init tears down QSEE and the other vendor services.
+on property:sys.shutdown.requested=0
+    stop vendor.fps_hal
+
+on property:sys.shutdown.requested=0userrequested
+    stop vendor.fps_hal
+
 on property:sys.shutdown.requested=*
     stop per_proxy
     stop vendor.ims_rtp_daemon

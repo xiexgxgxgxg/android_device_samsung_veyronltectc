@@ -1,7 +1,11 @@
 binder_use(charger)
 
 allow charger ashmem_device:chr_file execute;
+allow charger ashmem_libcutils_device:chr_file execute;
 allow charger input_device:chr_file write;
+
+# Samsung LPM uses ION for its MDSS display overlay.
+allow charger ion_device:chr_file { getattr open read write ioctl map };
 
 allow charger sysfs_graphics:dir search;
 allow charger sysfs_graphics:file { getattr open read write } ;
@@ -11,7 +15,11 @@ allow charger sysfs_usb_supply:file { getattr open read write } ;
 
 allow charger sysfs_batteryinfo:file { getattr open read write } ;
 allow charger sysfs_rtc:file { getattr open read map } ;
-allow charger sysfs_sec_keypad:file { getattr open read map } ;
+allow charger sysfs_sec_keypad:file { getattr open read map write };
+allow charger sysfs_lcd_writable:file { getattr open read write };
+
+# The stock libpixelflinger generates scanlines for Samsung's LPM renderer.
+allow charger self:process execmem;
 
 allow charger app_efs_file:dir search;
 allow charger app_efs_file:file { getattr open read write } ;

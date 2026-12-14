@@ -27,6 +27,8 @@ allow radio csc_prop:file { getattr open read map };
 allow radio vendor_factory_prop:file { getattr open read map };
 
 
+# libsec-ril reads the USB and AC online flags.
+allow radio sysfs_usb_supply:file { getattr open read };
 allow radio sysfs:file { getattr open read map } ;
 allow radio system_data_file:file { getattr open read map } ;
 

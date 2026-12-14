@@ -30,6 +30,7 @@ apply() {
 
 apply kernel/samsung/msm8996              "$P/full/kernel_samsung_msm8996.patch"
 apply kernel/samsung/msm8996              "$P/full/kernel_samsung_msm8996_wifi.patch"
+apply kernel/samsung/msm8996              "$P/full/kernel_samsung_msm8996_glink.patch"
 apply frameworks/opt/net/wifi             "$P/full/frameworks_opt_net_wifi.patch"
 apply hardware/interfaces                  "$P/full/hardware_interfaces.patch"
 apply system/netd                          "$P/full/system_netd.patch"
