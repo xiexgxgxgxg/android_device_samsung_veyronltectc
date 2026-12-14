@@ -1,0 +1,57 @@
+diff --git a/service/java/com/android/server/wifi/WifiMonitor.java b/service/java/com/android/server/wifi/WifiMonitor.java
+index 32a96d0eb..4ecf6d087 100644
+--- a/service/java/com/android/server/wifi/WifiMonitor.java
++++ b/service/java/com/android/server/wifi/WifiMonitor.java
+@@ -503,6 +503,7 @@ public class WifiMonitor {
+     public void broadcastNetworkConnectionEvent(String iface, int networkId, boolean filsHlpSent,
+             String bssid) {
+         sendMessage(iface, NETWORK_CONNECTION_EVENT, networkId, filsHlpSent ? 1 : 0, bssid);
++        checkForFirmwareHalt(iface);
+     }
+ 
+     /**
+@@ -516,6 +517,32 @@ public class WifiMonitor {
+     public void broadcastNetworkDisconnectionEvent(String iface, int local, int reason,
+                                                    String bssid) {
+         sendMessage(iface, NETWORK_DISCONNECTION_EVENT, local, reason, bssid);
++        checkForFirmwareHalt(iface);
++    }
++
++    private boolean mHaltReported;
++
++    /** DHD reports a firmware halt as an ordinary disconnect. Confirm with the driver. */
++    public void checkForFirmwareHalt(String iface) {
++        if (!"veyronltectc".equals(android.os.Build.DEVICE) || !"wlan0".equals(iface)) {
++            return;
++        }
++        mWifiInjector.getWifiThreadRunner().post(() -> {
++            if (!mWifiInjector.getWifiSettingsStore().isWifiToggleEnabled()) return;
++            try (java.io.FileInputStream state = new java.io.FileInputStream(
++                    "/sys/module/dhd/parameters/w2017_fw_halted")) {
++                if (state.read() != '1') {
++                    mHaltReported = false;
++                    return;
++                }
++                if (mHaltReported) return;
++                mHaltReported = true;
++                Log.e(TAG, "W2017 firmware halted, requesting Wi-Fi recovery");
++                mWifiInjector.getSelfRecovery().trigger(SelfRecovery.REASON_WIFINATIVE_FAILURE);
++            } catch (java.io.IOException ignored) {
++                // Older kernels have no halt indicator.
++            }
++        });
+     }
+ 
+     /**
+diff --git a/service/java/com/android/server/wifi/scanner/WificondScannerImpl.java b/service/java/com/android/server/wifi/scanner/WificondScannerImpl.java
+index 66e0cfbaa..89d7cde88 100644
+--- a/service/java/com/android/server/wifi/scanner/WificondScannerImpl.java
++++ b/service/java/com/android/server/wifi/scanner/WificondScannerImpl.java
+@@ -188,6 +188,7 @@ public class WificondScannerImpl extends WifiScannerImpl implements Handler.Call
+                         getIfaceName(), settings.scanType, freqs, hiddenNetworkSSIDSet);
+                 if (!success) {
+                     Log.e(TAG, "Failed to start scan, freqs=" + freqs);
++                    mWifiMonitor.checkForFirmwareHalt(getIfaceName());
+                 }
+             } else {
+                 // There is a scan request but no available channels could be scanned for.

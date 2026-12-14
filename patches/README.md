@@ -7,6 +7,19 @@ project lives here as a patch and is applied to the checkout before a build
 this device until the script has run, and the patch set is part of this device
 tree's source of truth — review it here, not in the upstream projects.
 
+## 2026-12-14 Wi-Fi
+
+The BCM4358 A1 firmware trapped at 0x183090 after repeated switches between
+2.4 and 5 GHz on one SSID. The W2017 kernel leaves roaming to Android,
+keeps power saving enabled and reports a fatal bus halt through a read-only
+sysfs attribute. The Wi-Fi service checks that attribute after disconnects
+and failed scans before requesting Android native Wi-Fi recovery. The
+device policy grants system_server read access to that attribute.
+
+Apply the two kernel patches in script order on older checkouts. Both
+are skipped when present in the dedicated kernel. The Wi-Fi service
+patch is only active on veyronltectc.
+
 ## 2026-12-13 build and cleanup
 
 Run `TOP=/data/lineage-18.1 bash device/samsung/veyronltectc/patches/apply-patches.sh`

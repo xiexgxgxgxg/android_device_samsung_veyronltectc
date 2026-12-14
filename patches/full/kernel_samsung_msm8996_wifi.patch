@@ -1,0 +1,140 @@
+diff --git a/drivers/net/wireless/bcmdhd4358/dhd_linux.c b/drivers/net/wireless/bcmdhd4358/dhd_linux.c
+index fb500d92..0da2736e 100755
+--- a/drivers/net/wireless/bcmdhd4358/dhd_linux.c
++++ b/drivers/net/wireless/bcmdhd4358/dhd_linux.c
+@@ -580,59 +580,12 @@ module_param_named(w2017_force_ap_fw, w2017_force_ap_fw, int, 0644);
+ int w2017_no_mcast_flow;
+ module_param_named(w2017_no_mcast_flow, w2017_no_mcast_flow, int, 0644);
+ 
+-/* W2017: 1 Hz "is the dongle still answering?" probe.  If the dongle's
+- * firmware dies first and only then the SoC freezes, the ping goes bad before
+- * the silence - that tells us which side to fix. */
+-static dhd_pub_t *w2017_ping_pub;
+-static int w2017_ping_started;
+-static struct delayed_work w2017_ping_w;
+-int w2017_ping_ms = 1000;
+-module_param_named(w2017_ping_ms, w2017_ping_ms, int, 0644);
+-
+-static void w2017_ping_workfn(struct work_struct *w)
+-{
+-	uint32 magic = 0;
+-	int ret = -1;
+-	unsigned long t0 = jiffies;
+-	dhd_pub_t *pub = w2017_ping_pub;
++/* Latched only on fatal firmware failure. Clear on the next driver open. */
++#ifdef CONFIG_MACH_VEYRONLTE_CHN_CTC
++static int w2017_fw_halted;
++module_param_named(w2017_fw_halted, w2017_fw_halted, int, 0444);
++#endif
+ 
+-	{
+-		/* W2017: three probes, each announced *before* it is issued, so
+-		 * the last line on the card says which side stopped answering:
+-		 *   A = RC's own config space, B = endpoint config space over the
+-		 *   link, C = a normal driver ioctl to the firmware. */
+-		struct pci_dev *rc = pci_get_bus_and_slot(0, 0);
+-		struct pci_dev *ep = pci_get_bus_and_slot(1, 0);
+-		u32 v;
+-
+-		pr_err("W2017T: ping A (rc cfg)\n");
+-		if (rc) { pci_read_config_dword(rc, 0, &v); pr_err("W2017T: ping rc=0x%x\n", v); }
+-		pr_err("W2017T: ping B (ep cfg)\n");
+-		if (ep) { pci_read_config_dword(ep, 0, &v); pr_err("W2017T: ping ep=0x%x\n", v); }
+-		pr_err("W2017T: ping C (ioctl)\n");
+-		if (pub && pub->up)
+-			ret = dhd_wl_ioctl_cmd(pub, WLC_GET_MAGIC, &magic,
+-				sizeof(magic), FALSE, 0);
+-		if (rc)
+-			pci_dev_put(rc);
+-		if (ep)
+-			pci_dev_put(ep);
+-	}
+-	pr_err("W2017T: ping D ret=%d magic=0x%x up=%d busstate=%d took=%ums\n",
+-		ret, magic, pub ? pub->up : -1, pub ? pub->busstate : -1,
+-		jiffies_to_msecs(jiffies - t0));
+-	schedule_delayed_work(&w2017_ping_w,
+-		msecs_to_jiffies(w2017_ping_ms > 0 ? w2017_ping_ms : 1000));
+-}
+-static void w2017_ping_start(dhd_info_t *dhd)
+-{
+-	if (w2017_ping_started)
+-		return;
+-	w2017_ping_started = 1;
+-	w2017_ping_pub = &dhd->pub;
+-	INIT_DELAYED_WORK(&w2017_ping_w, w2017_ping_workfn);
+-	schedule_delayed_work(&w2017_ping_w, HZ);
+-}
+ module_param_named(w2017_skip_wifi_off, w2017_skip_wifi_off, int, 0644);
+ 
+ int w2017_warm_window_ms = 30000;
+@@ -799,8 +752,11 @@ int g_frameburst = 1;
+ 	spin_unlock_irqrestore(&(ifp)->sta_list_lock, (flags))
+ #endif /* PCIE_FULL_DONGLE */
+ 
+-/* Control fw roaming */
+-#ifdef BCMCCX
++/* 4358 A1 firmware traps after autonomous inter-band roaming. Keep
++ * Android-directed association and normal power saving enabled. */
++#ifdef CONFIG_MACH_VEYRONLTE_CHN_CTC
++uint dhd_roam_disable = 1;
++#elif defined(BCMCCX)
+ uint dhd_roam_disable = 0;
+ #else
+ uint dhd_roam_disable = 0;
+@@ -4591,6 +4547,10 @@ dhd_open(struct net_device *net)
+ 
+ 	DHD_OS_WAKE_LOCK(&dhd->pub);
+ 	DHD_PERIM_LOCK(&dhd->pub);
++#ifdef CONFIG_MACH_VEYRONLTE_CHN_CTC
++	if (net == dhd->iflist[0]->net)
++		WRITE_ONCE(w2017_fw_halted, 0);
++#endif
+ 	dhd->pub.dongle_trap_occured = 0;
+ 	dhd->pub.hang_was_sent = 0;
+ 	dhd->pub.hang_reason = 0;
+@@ -4615,8 +4575,6 @@ dhd_open(struct net_device *net)
+ 	ifidx = dhd_net2idx(dhd, net);
+ 	DHD_TRACE(("%s: ifidx %d\n", __FUNCTION__, ifidx));
+ 
+-	w2017_ping_start(dhd);
+-
+ 	if (ifidx < 0) {
+ 		DHD_ERROR(("%s: Error: called with invalid IF\n", __FUNCTION__));
+ 		ret = -1;
+@@ -6071,7 +6029,7 @@ dhd_preinit_ioctls(dhd_pub_t *dhd)
+ 	char *ptr;
+ 	uint32 listen_interval = CUSTOM_LISTEN_INTERVAL; /* Default Listen Interval in Beacons */
+ #ifdef ROAM_ENABLE
+-	uint roamvar = 0;
++	uint roamvar = dhd_roam_disable;
+ 	int roam_trigger[2] = {CUSTOM_ROAM_TRIGGER_SETTING, WLC_BAND_ALL};
+ 	int roam_scan_period[2] = {10, WLC_BAND_ALL};
+ 	int roam_delta[2] = {CUSTOM_ROAM_DELTA_SETTING, WLC_BAND_ALL};
+@@ -9078,6 +9036,11 @@ static void dhd_hang_process(void *dhd_info, void *event_info, u8 event)
+ 	dhd = (dhd_info_t *)dhd_info;
+ 	dev = dhd->iflist[0]->net;
+ 
++#ifdef CONFIG_MACH_VEYRONLTE_CHN_CTC
++	if (dhd->pub.up && dhd->pub.busstate == DHD_BUS_DOWN &&
++	    dhd->pub.hang_was_sent)
++		WRITE_ONCE(w2017_fw_halted, 1);
++#endif
+ 	if (dev) {
+ #if !defined(CUSTOMER_HW4)
+ 		rtnl_lock();
+diff --git a/drivers/net/wireless/bcmdhd4358/dhd_pcie.c b/drivers/net/wireless/bcmdhd4358/dhd_pcie.c
+index 64a2a485..0d657ca6 100755
+--- a/drivers/net/wireless/bcmdhd4358/dhd_pcie.c
++++ b/drivers/net/wireless/bcmdhd4358/dhd_pcie.c
+@@ -4565,6 +4565,11 @@ dhdpcie_handle_mb_data(dhd_bus_t *bus)
+ 		dhdpcie_checkdied(bus, NULL, 0);
+ #endif
+ 		bus->dhd->busstate = DHD_BUS_DOWN;
++#ifdef CONFIG_MACH_VEYRONLTE_CHN_CTC
++		/* Do not wait for the next ioctl (which may never come asleep). */
++		if (bus->dhd->up && !bus->dhd->dongle_reset)
++			dhd_os_send_hang_message(bus->dhd);
++#endif
+ 	}
+ }
+ 

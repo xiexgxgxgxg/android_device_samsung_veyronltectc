@@ -83,3 +83,5 @@ type sec_roothelper_proc, fs_type, proc_type;
 type sec_bluetooth_proc, fs_type, proc_type;
 
 type sysfs_w2017_gps_power, sysfs_type, fs_type;
+
+type sysfs_w2017_wifi_halt, sysfs_type, fs_type;
